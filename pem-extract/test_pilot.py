@@ -34,6 +34,54 @@ class PilotTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Quote"):
             self.check_item()
 
+    def test_escaped_argument_requires_exact_value(self):
+        cmd = """rg -n '"version"' package.json"""
+        event = {"role": "call", "text": json.dumps({"command": cmd})}
+        self.assertTrue(pilot.quote_matches(event, cmd))
+        self.assertFalse(pilot.quote_matches(event, cmd.replace("version", "versions")))
+        self.assertFalse(pilot.quote_matches(event, cmd.replace('"', '')))
+        self.assertFalse(pilot.quote_matches(dict(event, role="result"), cmd))
+        self.assertFalse(pilot.quote_matches(dict(event, truncated=True), cmd))
+        self.assertFalse(pilot.quote_matches(dict(event, text="{"), cmd))
+
+    def test_recheck_and_resume(self):
+        plan = json.loads((pilot.BASE/"pilot02/cases.json").read_bytes())
+        raw = (pilot.BASE/"pilot02"/plan["cases"][0]["file"]).read_bytes()
+        sample = json.loads(raw)
+        events = {e["id"]: e for e in sample["events"]}
+        prompt = (pilot.BASE/pilot.PROMPTS["v2"]).read_text()
+        cmd = json.loads(events["L18.2"]["text"])["command"]
+        self.assertNotIn(cmd, events["L18.2"]["text"])
+        self.item["evidence"] = [{"event":"L18.2", "quote":cmd},
+                                 {"event":"L19.1", "quote":"packages/bridge/package.json"}]
+        reply = {"candidates":[self.item]}
+        response = {"tools":[], "final":[{"text":json.dumps(reply), "reason":{"kind":"completed"}}]}
+        meta = dict(status="failed", error="Quote not found in L18.2", group="pilot02",
+                    returncode=0, session=sample["session_id"], source_sha256=sample["sha256"],
+                    configured_provider="pem-gateway", configured_model="test",
+                    sample_sha256=plan["cases"][0]["sha256"], prompt_sha256=plan["prompt_sha256"],
+                    input_sha256=pilot.sha256(pilot.task_text(prompt, sample).encode()).hexdigest())
+        with tempfile.TemporaryDirectory(dir=pilot.BASE) as d:
+            root = Path(d)
+            for name in ["pilot02", pilot.PROMPTS["v2"]]:
+                (root/name).symlink_to(pilot.BASE/name)
+            folder = root/"runs"/"saved"
+            folder.mkdir(parents=True)
+            pilot.dump(folder/"run.json", meta)
+            pilot.dump(folder/"response.json", response)
+            with self.assertRaisesRegex(ValueError, "does not match"):
+                pilot.recheck(folder, meta, raw, prompt+"changed")
+            with patch.object(pilot, "BASE", root), patch.object(pilot, "submit") as mock, \
+                    patch.object(pilot, "headless_env", return_value={"DEEPSEEK_MODEL":"test"}):
+                pilot.batch(offline=True)
+                mock.assert_not_called()
+                pilot.batch()
+                mock.assert_called_once()
+                self.assertEqual(pilot.sha256(mock.call_args.args[0]).hexdigest(), plan["cases"][1]["sha256"])
+            self.assertEqual(json.loads((folder/"run.json").read_bytes()), meta)
+            self.assertEqual(json.loads((folder/"response.json").read_bytes()), response)
+            self.assertEqual(json.loads((folder/"recheck/candidates.json").read_bytes()), reply)
+
     def test_non_pem_record(self):
         self.item["record"]["kind"] = "fact"
         with self.assertRaisesRegex(ValueError, "kind"):

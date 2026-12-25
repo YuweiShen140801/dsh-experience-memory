@@ -109,6 +109,22 @@ def check(condition, message):
         raise ValueError(message)
 
 
+def quote_matches(event, quote):
+    if not isinstance(quote, str) or not quote.strip():
+        return False
+    if quote in event["text"]:
+        return True
+    # A call's text is itself JSON. Accept an exact decoded argument, e.g.
+    # command with literal double quotes. Never unescape prose or tool output.
+    if event["role"] != "call" or event.get("truncated"):
+        return False
+    try:
+        arguments = json.loads(event["text"])
+    except json.JSONDecodeError:
+        return False
+    return isinstance(arguments, dict) and quote in arguments.values()
+
+
 def validate(reply, events):
     data = json.loads(reply)
     check(isinstance(data, dict) and set(data) == {"candidates"}, "Expected candidates object")
@@ -134,8 +150,7 @@ def validate(reply, events):
             check(isinstance(ref, dict) and set(ref) == {"event", "quote"}, "Bad reference")
             eid, quote = ref["event"], ref["quote"]
             check(isinstance(eid, str) and eid in lookup, "Unknown event")
-            check(isinstance(quote, str) and quote.strip() and quote in lookup[eid]["text"],
-                  f"Quote not found in {eid}")
+            check(quote_matches(lookup[eid], quote), f"Quote not found in {eid}")
             cited.add(eid)
         check(any(lookup[k].get("call") in cited for k in cited), "Missing call/result pair")
     return data
@@ -151,14 +166,22 @@ def extract(stream, events, folder):
             calls.append(obj.get("tool"))
         elif obj.get("phase") == "step_end":
             usage.append(obj.get("usage"))
-    dump(folder / "response.json", {"final": final, "usage": usage, "tools": calls})
-    check(not calls, "Unexpected tool use")
-    check(len(final) == 1 and isinstance(final[0].get("text"), str), "Missing final response")
-    text = final[0]["text"].strip()
-    fence = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", text, re.S)
-    result = validate(fence[1] if fence else text, events)
+    response = {"final": final, "usage": usage, "tools": calls}
+    dump(folder / "response.json", response)
+    result = validate_response(response, events)
     dump(folder / "candidates.json", result)
     return len(result["candidates"])
+
+
+def validate_response(response, events):
+    check(response["tools"] == [], "Unexpected tool use")
+    final = response["final"]
+    check(len(final) == 1 and isinstance(final[0].get("text"), str), "Missing final response")
+    reason = final[0].get("reason")
+    check(reason is None or reason.get("kind") == "completed", "Incomplete DSH response")
+    text = final[0]["text"].strip()
+    fence = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", text, re.S)
+    return validate(fence[1] if fence else text, events)
 
 
 PROMPTS = {"v1": "prompt.zh.txt", "v2": "prompt.v2.zh.txt"}
@@ -188,9 +211,13 @@ def run(version="v1"):
     return submit(raw, version, prompt, env, "pilot01")
 
 
+def task_text(prompt, sample):
+    return prompt + "\n历史轨迹 JSON\n" + json.dumps(sample["events"], ensure_ascii=False)
+
+
 def submit(raw, version, prompt, env, group):
     sample = json.loads(raw)
-    task = prompt + "\n历史轨迹 JSON\n" + json.dumps(sample["events"], ensure_ascii=False)
+    task = task_text(prompt, sample)
     folder = BASE / "runs" / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     work = folder / "workspace"
     work.mkdir(parents=True)
@@ -220,14 +247,45 @@ def submit(raw, version, prompt, env, group):
         print(f"结构与证据引用检查通过，候选经验 {n} 条。")
     except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as exc:
         meta.update(status="failed", error=str(exc)[:300])
-        raise SystemExit("本次未通过，请保留结果目录，无需重试。") from exc
+        why = str(exc) if str(exc).startswith("Quote not found in L") else type(exc).__name__
+        raise SystemExit(f"本次未通过（{why}）。请保留结果目录，无需重试。") from exc
     finally:
         meta["elapsed_ms"] = round((time.monotonic() - start) * 1000)
         dump(folder / "run.json", meta)
     return meta
 
 
-def batch():
+def recheck(folder, meta, raw, prompt):
+    """Reuse a completed model response. Leave the original failure record intact."""
+    sample = json.loads(raw)
+    check(meta.get("returncode") == 0 and meta["session"] == sample["session_id"]
+          and meta["source_sha256"] == sample["sha256"]
+          and meta["sample_sha256"] == sha256(raw).hexdigest()
+          and meta["input_sha256"] == sha256(task_text(prompt, sample).encode()).hexdigest(),
+          "Saved run does not match pilot input")
+    saved = (folder / "response.json").read_bytes()
+    response = json.loads(saved)
+    check(len(response["final"]) == 1 and
+          (response["final"][0].get("reason") or {}).get("kind") == "completed",
+          "Cannot recover incomplete run")
+    result = validate_response(response, sample["events"])
+    target = folder / "recheck"
+    target.mkdir(exist_ok=True)
+    for name, data in [
+        ("candidates.json", result),
+        ("validation.json", {"status": "checked", "count": len(result["candidates"]),
+                            "original_error": meta["error"], "model_calls": 0,
+                            "response_sha256": sha256(saved).hexdigest()})
+    ]:
+        path = target / name
+        if path.exists():
+            check(json.loads(path.read_bytes()) == data, "Conflicting recheck data")
+        else:
+            dump(path, data)
+    return len(result["candidates"])
+
+
+def batch(offline=False):
     root = BASE / "pilot02"
     plan = json.loads((root / "cases.json").read_bytes())
     version = plan["prompt"]
@@ -247,14 +305,27 @@ def batch():
     completed = set()
     for file in (BASE / "runs").glob("*/run.json"):
         meta = json.loads(file.read_bytes())
-        if (meta.get("group") == "pilot02" and meta.get("status") == "checked"
-                and meta.get("prompt_sha256") == plan["prompt_sha256"]
-                and meta.get("configured_model") == env["DEEPSEEK_MODEL"]
-                and (file.parent / "candidates.json").is_file()):
-            completed.add(meta["sample_sha256"])
+        digest = meta.get("sample_sha256")
+        if (meta.get("group") != "pilot02" or digest not in samples
+                or meta.get("prompt_sha256") != plan["prompt_sha256"]
+                or meta.get("configured_provider") != "pem-gateway"
+                or meta.get("configured_model") != env["DEEPSEEK_MODEL"]):
+            continue
+        if meta.get("status") == "checked" and (file.parent / "candidates.json").is_file():
+            completed.add(digest)
+        elif meta.get("status") == "failed" and (file.parent / "response.json").is_file():
+            try:
+                count = recheck(file.parent, meta, samples[digest], prompt)
+            except (ValueError, KeyError, TypeError) as exc:
+                raise SystemExit(f"{file.parent.name} 的原响应未通过复核，已停止，未重新调用模型。") from exc
+            print(f"{file.parent.name} 离线复核通过，候选经验 {count} 条。")
+            completed.add(digest)
     for i, (digest, raw) in enumerate(samples.items(), 1):
         if digest in completed:
             print(f"{i}/2 已完成，跳过。")
+            continue
+        if offline:
+            print(f"{i}/2 待运行，离线模式不提交。")
             continue
         print(f"{i}/2 提交新会话。", flush=True)
         submit(raw, version, prompt, env, "pilot02")
@@ -265,11 +336,12 @@ if __name__ == "__main__":
     sub = cli.add_subparsers(dest="action", required=True)
     sub.add_parser("prepare").add_argument("root", type=Path)
     sub.add_parser("run").add_argument("--prompt", choices=PROMPTS, default="v1")
-    sub.add_parser("batch", help="Run the two pilot02 samples using the frozen v2 prompt")
+    sub.add_parser("batch", help="Run the two pilot02 samples using the frozen v2 prompt").add_argument(
+        "--offline", action="store_true", help="Check saved responses without submitting tasks")
     args = cli.parse_args()
     if args.action == "prepare":
         prepare(args.root, BASE / "pilot01")
     elif args.action == "batch":
-        batch()
+        batch(offline=args.offline)
     else:
         run(args.prompt)

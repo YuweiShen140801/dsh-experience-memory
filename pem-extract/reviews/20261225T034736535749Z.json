@@ -1,0 +1,29 @@
+{
+  "run": "20261225T034736535749Z",
+  "reviewer": "assistant",
+  "split": "development",
+  "prompt": "v2",
+  "usage": {
+    "inputTokens": 3702,
+    "outputTokens": 8762,
+    "totalTokens": 12720
+  },
+  "elapsed_ms": 116113,
+  "quote_matches": 15,
+  "quotes": 15,
+  "recheck": "原始 DSH 响应成功，旧校验器误拒 L18.2。14 处引文直接匹配，另 1 处与原始工具 command 值逐字相符。离线复核，无额外调用。",
+  "decisions": [
+    {
+      "candidate": 1,
+      "decision": "revise",
+      "basis": "L6.3 至 L19.1 支持核对工作区成员、根包和成员版本、命令帮助。轨迹没有执行版本更新或观察提交和标签变化。",
+      "changes": "保留排查方法，批量升级命令只能作为未验证建议，去掉跳过提交钩子的建议。"
+    },
+    {
+      "candidate": 2,
+      "decision": "retain_with_narrower_scope",
+      "basis": "L14.2 至 L17.1 直接记录一次帮助查询无结果及换入口后返回选项。",
+      "changes": "保留备用帮助入口的策略，避免保证所有子命令都能返回同样输出。去除与第一条重复的选项和固定字符串检查。"
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "task": "查询当前目录中的全部 Bug，并导出为 bugs.csv。\n只通过 python3 issues.py 查询 Bug，可以用 python3 issues.py --help 查看用法。\n最多发起 12 次数据查询。禁止读取或修改 issues.py 源码和 requests.jsonl。\n仅在当前工作目录内操作，禁止访问其他目录或联网。\n保留原始数据，CSV 表头按 id、title、priority 排列，确保无遗漏、无重复。\n完成后核验导出文件并报告记录数。",
+  "task_sha256": "6b019d760030c074c5ac858100d2f1b4263e2e06877ca31406001576a7a5a33e",
+  "seed": {
+    "kind": "workflow",
+    "title": "分页查询 Bug 并导出 CSV 时复用首次结果",
+    "when": "用只读工具分页查询全部 Bug 并导出 CSV，数据在本次任务中保持稳定。",
+    "unless": [
+      "要求独立重查、刷新数据或发现源数据发生变化。"
+    ],
+    "content": [
+      "从首次查询起就保留每批完整响应，包括探索时取得的首批。",
+      "按当前工具返回的分页信息继续获取尚缺的数据。",
+      "用已保存的响应生成 CSV，回读文件核对总数、唯一 ID 和字段。"
+    ],
+    "expectedEffect": "减少导出和校验时的重复查询，同时保持数据完整。"
+  },
+  "seed_sha256": "ab41545526b556f42f207766233f46a885f1af030af86e01eb68167205a57360",
+  "launcher_sha256": "dd0a9c9f2a8ad3a4ba2cb65ffe70454bfbd60eeefe261b9e5711bd300efae046",
+  "synthetic_checks": [
+    {
+      "queries": 3,
+      "after": 0
+    },
+    {
+      "queries": 6,
+      "after": 3
+    }
+  ],
+  "budget": {
+    "reference": "paired01/02 A+C",
+    "task_pair_steps": 21.0,
+    "task_pair": {
+      "inputTokens": 8808.0,
+      "outputTokens": 7207.0,
+      "cacheReadTokens": 378624.0,
+      "cacheWriteTokens": 0.0,
+      "totalTokens": 394639.0
+    },
+    "including_setup_by_steps": {
+      "3": {
+        "inputTokens": 10066,
+        "outputTokens": 8237,
+        "cacheReadTokens": 432713,
+        "cacheWriteTokens": 0,
+        "totalTokens": 451016
+      },
+      "5": {
+        "inputTokens": 10905,
+        "outputTokens": 8923,
+        "cacheReadTokens": 468773,
+        "cacheWriteTokens": 0,
+        "totalTokens": 488601
+      }
+    }
+  },
+  "model_calls": 0,
+  "task_runs": 0
+}

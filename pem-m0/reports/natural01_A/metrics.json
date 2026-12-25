@@ -1,0 +1,60 @@
+{
+  "score": {
+    "fixture": "page_01-dev1",
+    "run": "natural01_A",
+    "case": "T",
+    "queries": 4,
+    "starts": [
+      null,
+      1,
+      21,
+      41
+    ],
+    "repeat_pages": 1,
+    "api_errors": [],
+    "position_on_cursor": null,
+    "unique_fetched": 43,
+    "expected": 43,
+    "exported": 43,
+    "query_complete": true,
+    "csv_errors": [],
+    "csv_correct": true,
+    "task_success": true,
+    "model_tokens": null,
+    "agent_steps": null,
+    "delay_seconds": 0.0,
+    "wait_sum_ms": 0.0,
+    "wait_union_ms": 0.0,
+    "wait_overlap": false,
+    "first_complete_query": 4,
+    "repeated_pages_before_coverage": 1,
+    "repeated_pages_after_coverage": 0
+  },
+  "protocol": {
+    "arm": "A",
+    "exact_prompt": true,
+    "fresh": true,
+    "standard": true,
+    "model_ok": true,
+    "pem_tools": [],
+    "pem_expected": true,
+    "completed": true
+  },
+  "session": "session-cdc4832a-ce46-43fd-ba1b-a7a7e1f77b3e",
+  "turn_ms": 27311,
+  "steps": 13,
+  "assistant_messages": 13,
+  "tool_calls": {
+    "bash": 8,
+    "read": 3,
+    "present": 1
+  },
+  "usage": {
+    "inputTokens": 6466,
+    "outputTokens": 5313,
+    "cacheReadTokens": 250496,
+    "cacheWriteTokens": 0,
+    "totalTokens": 262275
+  },
+  "verification": "requires separate tool evidence check"
+}

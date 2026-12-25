@@ -1,0 +1,3 @@
+- insert:
+    - id: pem-exec-appworld
+      name: '@local/pem-exec-appworld'

@@ -17,6 +17,9 @@ __pycache__/
 /pem-extract/pilot01/index.json
 /pem-extract/pilot04/inputs/
 /pem-m0/runs/
+/pem-exec/runs/
+/pem-exec/.venv/
+/pem-exec/appworld-data/
 /pem-m0/*-local-snapshot.zip
 /pem-m0/pem-*.patch
 /pi-web/

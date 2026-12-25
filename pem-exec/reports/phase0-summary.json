@@ -1,0 +1,90 @@
+{
+  "status": "passed",
+  "run_id": "phase0-20261225T084259005799Z",
+  "timestamp": "2026-12-25T08:43:06.888873Z",
+  "paid_model_calls": 0,
+  "real_llm_tokens": 0,
+  "elapsed_seconds": 7.883,
+  "isolated_dsh_homes": {
+    "A": "/Users/yuweishen/Documents/Huawei/dsh-experience-memory/pem-exec/runs/phase0-20261225T084259005799Z/dsh-home-A",
+    "P": "/Users/yuweishen/Documents/Huawei/dsh-experience-memory/pem-exec/runs/phase0-20261225T084259005799Z/dsh-home-P"
+  },
+  "workspaces_A": {
+    "/Users/yuweishen/Documents/Huawei/dsh-experience-memory/pem-exec/runs/phase0-20261225T084259005799Z/workspaces/ws_a": "20ac9c5a-6d7f-4bee-bbec-17e5f1eac6bb"
+  },
+  "workspaces_P": {
+    "/Users/yuweishen/Documents/Huawei/dsh-experience-memory/pem-exec/runs/phase0-20261225T084259005799Z/workspaces/ws1": "f8a5f827-5728-4cc2-99c3-1678817da605",
+    "/Users/yuweishen/Documents/Huawei/dsh-experience-memory/pem-exec/runs/phase0-20261225T084259005799Z/workspaces/ws2": "255b946c-2522-485b-8662-47bfcbf9ba46"
+  },
+  "tests": {
+    "arm_a_no_pem": {
+      "passed": true,
+      "session_id": "session-dcd6a7bd-1f4b-46a6-9935-5cdd4d6cceff",
+      "wire_pem_tools": [],
+      "audit_pem_tools": [],
+      "steps": 1,
+      "usage": {
+        "inputTokens": 130,
+        "outputTokens": 25,
+        "totalTokens": 155
+      },
+      "elapsed_ms": 850
+    },
+    "arm_p_ws1_tools": {
+      "passed": true,
+      "session_id": "session-e4e05d4a-7980-40c0-b4c8-db87d939a89b",
+      "wire_pem_tools": [
+        "experience_delete",
+        "experience_get",
+        "experience_list",
+        "experience_ping",
+        "experience_record",
+        "experience_review",
+        "experience_search"
+      ],
+      "ping": {
+        "status": "ok",
+        "plugin": "PEM",
+        "version": "0.4.2"
+      },
+      "search_count": 1,
+      "search_top_id": "227c075f-8420-4987-8401-08d3ee2fed38",
+      "candidate_hidden": true,
+      "get_found": true,
+      "record_item_id": "f388bfc2-92ba-43cb-b9b9-34fa2a9aeedc",
+      "review_under_approval_never": {
+        "is_error": true,
+        "result_text": "Error: experience_review requires explicit user approval (approval outcome 'rejected'; only 'allowed-once' grants)"
+      },
+      "steps": 4,
+      "usage": {
+        "inputTokens": 580,
+        "outputTokens": 100,
+        "totalTokens": 680
+      },
+      "elapsed_ms": 956
+    },
+    "arm_p_ws2_isolation": {
+      "passed": true,
+      "session_id": "session-ad0b7c78-87b8-43b4-bc02-f9967cb24d15",
+      "search_count": 0,
+      "list_total": 0,
+      "foreign_get_found": false,
+      "elapsed_ms": 911
+    },
+    "arm_p_unregistered_fail_closed": {
+      "passed": true,
+      "session_id": "session-77827acf-cca7-4535-ab78-811fe0a11969",
+      "search_error": "Error: cannot determine the workspace identity: no workspace owns the session directory '/Users/yuweishen/Documents/Huawei/dsh-experience-memory/pem-exec/runs/phase0-20261225T084259005799Z/workspaces/ws3_unregistered'; refusing to fall back to shared storage",
+      "foreign_get_found": false,
+      "elapsed_ms": 926
+    },
+    "arm_p_ws1_persistence_restart": {
+      "passed": true,
+      "session_id": "session-4e200540-509d-449f-8cf6-71e8e6485668",
+      "persisted_total": 4,
+      "contains_seeded_and_recorded": true,
+      "elapsed_ms": 901
+    }
+  }
+}

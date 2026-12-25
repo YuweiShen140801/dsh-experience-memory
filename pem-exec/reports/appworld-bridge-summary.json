@@ -1,0 +1,44 @@
+{
+  "status": "passed",
+  "run_id": "aw-bridge-20261225T091821998041Z",
+  "task_id": "50e1ac9_1",
+  "paid_model_calls": 0,
+  "real_llm_tokens": 0,
+  "elapsed_seconds": 22.767,
+  "arm_a": {
+    "tools_exposed": [
+      "appworld_execute"
+    ],
+    "success": false,
+    "pass_count": 1,
+    "fail_count": 1,
+    "api_call_count": 2,
+    "steps": 3,
+    "tool_counts": {
+      "appworld_execute": 2
+    }
+  },
+  "arm_p": {
+    "tools_exposed": [
+      "appworld_execute",
+      "experience_delete",
+      "experience_get",
+      "experience_list",
+      "experience_ping",
+      "experience_record",
+      "experience_review",
+      "experience_search"
+    ],
+    "success": true,
+    "pass_count": 2,
+    "fail_count": 0,
+    "api_call_count": 101,
+    "steps": 4,
+    "tool_counts": {
+      "experience_search": 1,
+      "experience_get": 1,
+      "appworld_execute": 1
+    },
+    "pem_calls_count": 2
+  }
+}

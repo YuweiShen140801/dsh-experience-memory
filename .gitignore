@@ -15,6 +15,7 @@ __pycache__/
 # Private workspaces, raw datasets, and local backups
 /pem-extract/runs/
 /pem-extract/pilot01/index.json
+/pem-extract/pilot04/inputs/
 /pem-m0/runs/
 /pem-m0/*-local-snapshot.zip
 /pem-m0/pem-*.patch

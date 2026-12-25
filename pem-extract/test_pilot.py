@@ -28,6 +28,50 @@ class PilotTests(unittest.TestCase):
         self.item["evidence"][0]["event"] = "L6.3"
         with self.assertRaisesRegex(ValueError, "pair"):
             self.check_item()
+        with self.assertRaises(pilot.MissingPair):
+            pilot.validate(json.dumps({"candidates":[self.item]}), self.events, review_links=[])
+
+    def test_result_only_links_are_review_only(self):
+        self.item["evidence"] = self.item["evidence"][1:]
+        with self.assertRaises(pilot.MissingPair):
+            self.check_item()
+        links = []
+        text = json.dumps({"candidates":[self.item]})
+        self.assertEqual(pilot.validate(text, self.events, review_links=links)["candidates"], [self.item])
+        self.assertEqual(links, [{"candidate":1, "result":"L36.1", "call":"L35.3", "tool":"bash"}])
+        for invalid in ("L37.3", "missing", "L9.2", "L35.2"):
+            broken = [dict(e, call=invalid) if e["id"] == "L36.1" else e for e in self.events]
+            with self.assertRaisesRegex(ValueError, "Invalid tool link"):
+                pilot.validate(text, broken, review_links=[])
+        self.item["evidence"][0]["quote"] = "absent"
+        with self.assertRaisesRegex(ValueError, "Quote not found"):
+            pilot.validate(json.dumps({"candidates":[self.item]}), self.events, review_links=[])
+
+    def test_review_only_batch_does_not_resubmit(self):
+        self.item["evidence"] = [{"event":"L15.1","quote":"No results for"}]
+        reply = json.dumps({"candidates":[self.item]})
+        stream = json.dumps({"type":"final","text":reply,"reason":{"kind":"completed"}})
+        with tempfile.TemporaryDirectory(dir=pilot.BASE) as d:
+            root = Path(d)
+            for name in ["pilot02", pilot.PROMPTS["v3"]]:
+                (root/name).symlink_to(pilot.BASE/name)
+            with patch.object(pilot, "BASE", root), patch.object(subprocess, "run") as mock, \
+                    patch.object(pilot, "headless_env", return_value={"DEEPSEEK_MODEL":"test"}):
+                mock.return_value = subprocess.CompletedProcess([], 0, stream, "")
+                pilot.batch(version="v3")
+                pilot.batch(version="v3")
+                mock.assert_called_once()
+            folder = next((root/"runs").iterdir())
+            self.assertFalse(list(folder.rglob("candidates.json")))
+            self.assertEqual(json.loads((folder/"run.json").read_bytes())["status"], "failed")
+            self.assertEqual(json.loads((folder/"recheck/review-only.json").read_bytes()),json.loads(reply))
+            audit = json.loads((folder/"recheck/validation.json").read_bytes())
+            self.assertEqual(audit["status"], "needs_review")
+            self.assertEqual(audit["links_from_trace"][0]["call"], "L14.2")
+
+    def test_error_message(self):
+        self.assertIn("成对", pilot.failure_reason(pilot.MissingPair()))
+        self.assertEqual(pilot.failure_reason(ValueError("Bad fields")), "Bad fields")
 
     def test_bogus_quote(self):
         self.item["evidence"][1]["quote"] = "different result"
@@ -117,6 +161,26 @@ class PilotTests(unittest.TestCase):
                     self.assertNotIn("预期不提取", call.kwargs["input"])
                     self.assertNotIn("reference_answer", call.kwargs["input"])
                 self.assertEqual(len(list((root/"runs").glob("*/candidates.json"))), 2)
+
+    def test_v3_only_retests_first_case(self):
+        stream = json.dumps({"type": "final", "text": '{"candidates":[]}'})
+        with tempfile.TemporaryDirectory(dir=pilot.BASE) as d:
+            root = Path(d)
+            for name in ["pilot02", pilot.PROMPTS["v2"], pilot.PROMPTS["v3"]]:
+                (root/name).symlink_to(pilot.BASE/name)
+            with patch.object(pilot, "BASE", root), patch.object(subprocess, "run") as mock, \
+                    patch.object(pilot, "headless_env", return_value={"DEEPSEEK_MODEL":"test"}):
+                mock.return_value = subprocess.CompletedProcess([], 0, stream, "")
+                pilot.batch()
+                pilot.batch(offline=True, version="v3")
+                self.assertEqual(mock.call_count, 2)
+                pilot.batch(version="v3")
+                pilot.batch(version="v3")
+                pilot.batch()
+                self.assertEqual(mock.call_count, 3)
+                v2, _, v3 = [c.kwargs["input"].split("历史轨迹 JSON\n") for c in mock.call_args_list]
+                self.assertNotEqual(v2[0], v3[0])
+                self.assertEqual(v2[1], v3[1])
 
     def test_headless_offline(self):
         stream = "\n".join(map(json.dumps, [

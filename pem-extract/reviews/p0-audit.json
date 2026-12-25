@@ -1,0 +1,61 @@
+{
+  "totals": {
+    "sessions": 138,
+    "calls": 11070,
+    "results": 11018,
+    "pairs": 11018,
+    "unpaired_calls": 52,
+    "unpaired_results": 0,
+    "reversed_pairs": 12,
+    "no_text": 59
+  },
+  "by_harness": {
+    "claude_code": {
+      "sessions": 28,
+      "calls": 4264,
+      "results": 4262,
+      "pairs": 4262,
+      "unpaired_calls": 2,
+      "unpaired_results": 0,
+      "reversed_pairs": 12,
+      "no_text": 59
+    },
+    "cursor": {
+      "sessions": 1,
+      "calls": 34,
+      "results": 0,
+      "pairs": 0,
+      "unpaired_calls": 34,
+      "unpaired_results": 0,
+      "reversed_pairs": 0,
+      "no_text": 0
+    },
+    "opencode": {
+      "sessions": 1,
+      "calls": 3,
+      "results": 3,
+      "pairs": 3,
+      "unpaired_calls": 0,
+      "unpaired_results": 0,
+      "reversed_pairs": 0,
+      "no_text": 0
+    },
+    "pi": {
+      "sessions": 108,
+      "calls": 6769,
+      "results": 6753,
+      "pairs": 6753,
+      "unpaired_calls": 16,
+      "unpaired_results": 0,
+      "reversed_pairs": 0,
+      "no_text": 0
+    }
+  },
+  "resolvable_text_results": 10959,
+  "offline_replay": {
+    "source_run": "20261225T035804032278Z",
+    "matched_pairs": 8,
+    "new_model_calls": 0,
+    "note": "只将 v3 响应转换为事件 ID 做接口回放，不计入 v4 真实提取结果。原始判定未改。"
+  }
+}

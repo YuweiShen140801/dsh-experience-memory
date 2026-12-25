@@ -1,0 +1,10 @@
+{
+  "case": 6,
+  "candidate": 2,
+  "source_run": "20261225T041838998742Z",
+  "title": "用可滚动内容面板和占位隐藏解决固定容器内长内容溢出",
+  "reviewer": "user",
+  "answer": "B",
+  "decision": "revise",
+  "criterion": "明确区分已执行步骤和未执行的验证建议。"
+}

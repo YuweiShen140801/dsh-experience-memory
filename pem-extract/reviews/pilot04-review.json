@@ -1,0 +1,405 @@
+{
+  "group": "pilot04",
+  "reviewer": "assistant",
+  "prompt": "v4",
+  "model": "DeepSeek-V4.1-Flash",
+  "stats": {
+    "sessions": 10,
+    "checked": 10,
+    "candidates": 14,
+    "citations": 62,
+    "distinct_results": 59,
+    "truncated_citations": 21,
+    "status": {
+      "ok": 51,
+      "error": 5,
+      "unknown": 6
+    },
+    "elapsed_ms": 220763,
+    "median_ms": 22133.5,
+    "usage": {
+      "inputTokens": 69334,
+      "outputTokens": 27428,
+      "totalTokens": 100602,
+      "cacheReadTokens": 3840
+    },
+    "median_tokens": 9040.5,
+    "decisions": {
+      "revise": 7,
+      "fold": 1,
+      "retain": 6
+    }
+  },
+  "sessions": [
+    {
+      "case": 1,
+      "run": "20261225T041709620571Z",
+      "harness": "pi",
+      "topic": "界面参数调整",
+      "expect_empty": false,
+      "elapsed_ms": 23388,
+      "usage": {
+        "inputTokens": 2966,
+        "outputTokens": 2903,
+        "totalTokens": 6253,
+        "cacheReadTokens": 384
+      },
+      "count": 2,
+      "citations": 4,
+      "distinct_results": 3,
+      "truncated": 2
+    },
+    {
+      "case": 2,
+      "run": "20261225T041733009647Z",
+      "harness": "pi",
+      "topic": "构建与冒烟测试排查",
+      "expect_empty": false,
+      "elapsed_ms": 26194,
+      "usage": {
+        "inputTokens": 4341,
+        "outputTokens": 3348,
+        "totalTokens": 8073,
+        "cacheReadTokens": 384
+      },
+      "count": 2,
+      "citations": 10,
+      "distinct_results": 10,
+      "truncated": 2
+    },
+    {
+      "case": 3,
+      "run": "20261225T041759203660Z",
+      "harness": "claude_code",
+      "topic": "无工具执行的代码问答",
+      "expect_empty": true,
+      "elapsed_ms": 4999,
+      "usage": {
+        "inputTokens": 1486,
+        "outputTokens": 103,
+        "totalTokens": 1973,
+        "cacheReadTokens": 384
+      },
+      "count": 0,
+      "citations": 0,
+      "distinct_results": 0,
+      "truncated": 0
+    },
+    {
+      "case": 4,
+      "run": "20261225T041804203216Z",
+      "harness": "opencode",
+      "topic": "资料检索",
+      "expect_empty": false,
+      "elapsed_ms": 16166,
+      "usage": {
+        "inputTokens": 2337,
+        "outputTokens": 1703,
+        "totalTokens": 4424,
+        "cacheReadTokens": 384
+      },
+      "count": 1,
+      "citations": 3,
+      "distinct_results": 3,
+      "truncated": 3
+    },
+    {
+      "case": 5,
+      "run": "20261225T041820369981Z",
+      "harness": "pi",
+      "topic": "界面刷新故障",
+      "expect_empty": false,
+      "elapsed_ms": 18628,
+      "usage": {
+        "inputTokens": 7272,
+        "outputTokens": 2352,
+        "totalTokens": 10008,
+        "cacheReadTokens": 384
+      },
+      "count": 1,
+      "citations": 6,
+      "distinct_results": 6,
+      "truncated": 2
+    },
+    {
+      "case": 6,
+      "run": "20261225T041838998742Z",
+      "harness": "claude_code",
+      "topic": "多轮界面适配",
+      "expect_empty": false,
+      "elapsed_ms": 40051,
+      "usage": {
+        "inputTokens": 9599,
+        "outputTokens": 5773,
+        "totalTokens": 15756,
+        "cacheReadTokens": 384
+      },
+      "count": 2,
+      "citations": 8,
+      "distinct_results": 8,
+      "truncated": 1
+    },
+    {
+      "case": 7,
+      "run": "20261225T041919050970Z",
+      "harness": "cursor",
+      "topic": "只有工具调用的查询任务",
+      "expect_empty": true,
+      "elapsed_ms": 5242,
+      "usage": {
+        "inputTokens": 5209,
+        "outputTokens": 348,
+        "totalTokens": 5941,
+        "cacheReadTokens": 384
+      },
+      "count": 0,
+      "citations": 0,
+      "distinct_results": 0,
+      "truncated": 0
+    },
+    {
+      "case": 8,
+      "run": "20261225T041924294813Z",
+      "harness": "pi",
+      "topic": "类型错误修复",
+      "expect_empty": false,
+      "elapsed_ms": 20879,
+      "usage": {
+        "inputTokens": 10257,
+        "outputTokens": 2440,
+        "totalTokens": 13081,
+        "cacheReadTokens": 384
+      },
+      "count": 2,
+      "citations": 10,
+      "distinct_results": 9,
+      "truncated": 3
+    },
+    {
+      "case": 9,
+      "run": "20261225T041945174485Z",
+      "harness": "pi",
+      "topic": "架构可行性分析",
+      "expect_empty": false,
+      "elapsed_ms": 29846,
+      "usage": {
+        "inputTokens": 12554,
+        "outputTokens": 3359,
+        "totalTokens": 16297,
+        "cacheReadTokens": 384
+      },
+      "count": 2,
+      "citations": 9,
+      "distinct_results": 8,
+      "truncated": 3
+    },
+    {
+      "case": 10,
+      "run": "20261225T042015021682Z",
+      "harness": "pi",
+      "topic": "跨包路径配置",
+      "expect_empty": false,
+      "elapsed_ms": 35370,
+      "usage": {
+        "inputTokens": 13313,
+        "outputTokens": 5099,
+        "totalTokens": 18796,
+        "cacheReadTokens": 384
+      },
+      "count": 2,
+      "citations": 12,
+      "distinct_results": 12,
+      "truncated": 5
+    }
+  ],
+  "decisions": [
+    {
+      "case": 1,
+      "candidate": 1,
+      "title": "调整分组列表默认展示上限时统一修改数量常量并校验引用",
+      "decision": "revise",
+      "note": "L10.1、L12.1、L14.1 依次记录改常量、构建、查切片引用。两处切片共享上限有依据，但引用没有证明修改前已经查清两处切片。保留共用常量与核对方法，删除固定顺序，不推断界面实测结果。",
+      "evidence_ids": [
+        "L10.1",
+        "L14.1",
+        "L12.1"
+      ]
+    },
+    {
+      "case": 1,
+      "candidate": 2,
+      "title": "前端构建的 chunk 体积警告不等于构建失败",
+      "decision": "fold",
+      "note": "L12.1 同时出现构建完成标记和体积警告，足以说明这次构建成功。没有证据表明警告触发了单独的处置决策。建议并入上一条的构建检查，删去扩大修改范围的推论。",
+      "evidence_ids": [
+        "L12.1"
+      ]
+    },
+    {
+      "case": 2,
+      "candidate": 1,
+      "title": "Windows 下脚本报 spawn EINVAL 时先核对本地 CLI 路径与依赖包名是否错配",
+      "decision": "revise",
+      "note": "L7.1、L9.1、L10.1、L12.1、L14.1 支持旧路径缺失、新路径存在及脚本替换。没有目标 Windows 环境中回退命令缺失的证据，也没有原冒烟测试重跑记录。保留路径排查，把故障原因标为假设、重跑标为待验证。",
+      "evidence_ids": [
+        "L7.1",
+        "L9.1",
+        "L10.1",
+        "L12.1",
+        "L14.1"
+      ]
+    },
+    {
+      "case": 2,
+      "candidate": 2,
+      "title": "依赖包重命名后全局搜索旧包名并核对构建 external 配置",
+      "decision": "retain",
+      "note": "L16.1 至 L24.1 支持搜索旧作用域、核对新导入、修改 external 和构建。候选明确限定了构建所能证明的范围，且与脚本路径排查有不同的决策点。",
+      "evidence_ids": [
+        "L16.1",
+        "L18.1",
+        "L20.1",
+        "L22.1",
+        "L24.1"
+      ]
+    },
+    {
+      "case": 4,
+      "candidate": 1,
+      "title": "对争议性技术措施按“必要性—代价—替代方案”分维检索并给出条件化判断",
+      "decision": "retain",
+      "note": "三次检索分别覆盖必要性、风险和替代方案。M2.5.result 的可见部分包含场景规模差异。只保留检索方法，未对外部来源中的技术观点做事实认证。",
+      "evidence_ids": [
+        "M2.3.result",
+        "M2.4.result",
+        "M2.5.result"
+      ]
+    },
+    {
+      "case": 5,
+      "candidate": 1,
+      "title": "刷新按钮只刷新父级列表时需重载已加载的子列表",
+      "decision": "retain",
+      "note": "L16.1、L20.1、L24.1、L32.1 支持区分父子集合。L38.1 对应改动按已加载键重取并替换，L42.1 支持构建通过。候选明确说明实际点击效果未验证。",
+      "evidence_ids": [
+        "L16.1",
+        "L20.1",
+        "L24.1",
+        "L32.1",
+        "L38.1",
+        "L42.1"
+      ]
+    },
+    {
+      "case": 6,
+      "candidate": 1,
+      "title": "按工具适配 Windows 路径语法并用 shell 实际工作目录验证",
+      "decision": "retain",
+      "note": "L13.1 记录路径失败，L23.1 给出工作目录及目录内容，L38.1 的返回文本确认另一工具接受盘符路径。规则以实际探测结果为条件，不能把挂载路径写死。",
+      "evidence_ids": [
+        "L13.1",
+        "L23.1",
+        "L38.1"
+      ]
+    },
+    {
+      "case": 6,
+      "candidate": 2,
+      "title": "用可滚动内容面板和占位隐藏解决固定容器内长内容溢出",
+      "decision": "revise",
+      "note": "L75.1、L79.1、L82.1、L85.1、L90.1 支持渲染路径、占位显示与高度限制的修改。没有实际视口操作记录。将滚动和返回入口检查标为后续建议，避免与已确认的代码变化混合。",
+      "evidence_ids": [
+        "L75.1",
+        "L79.1",
+        "L82.1",
+        "L85.1",
+        "L90.1"
+      ]
+    },
+    {
+      "case": 8,
+      "candidate": 1,
+      "title": "用类型谓词和显式非空返回类型修复可空值传递",
+      "decision": "revise",
+      "note": "L32.1 和 L36.1 支持可空类型诊断与签名修改。L38.1 只记录 Vite 构建，本次未单独运行类型检查。可保留类型收窄步骤，原诊断是否消失仍待同类检查确认。",
+      "evidence_ids": [
+        "L8.1",
+        "L10.1",
+        "L32.1",
+        "L36.1",
+        "L38.1"
+      ]
+    },
+    {
+      "case": 8,
+      "candidate": 2,
+      "title": "在 pnpm 工作区中定位外部依赖的真实类型声明",
+      "decision": "retain",
+      "note": "L13.1 只证明直接查找路径失败。L18.1、L19.1、L26.1 和 L32.1 支持核对锁定版本、定位虚拟存储、读取真实声明的完整过程。",
+      "evidence_ids": [
+        "L13.1",
+        "L18.1",
+        "L19.1",
+        "L26.1",
+        "L32.1"
+      ]
+    },
+    {
+      "case": 9,
+      "candidate": 1,
+      "title": "沿包清单与启动签名追踪宿主耦合，判断能否独立进程运行",
+      "decision": "revise",
+      "note": "L8.1、L30.1 至 L32.1 支持清单和宿主依赖判断。所引 L11.1 被截断，启动签名和模拟上下文的直接依据分别在未引用的 L35.1、L17.1、L18.1。补充这些引用，并将测试描述限定为阅读测试代码。",
+      "evidence_ids": [
+        "L8.1",
+        "L11.1",
+        "L30.1",
+        "L31.1",
+        "L32.1"
+      ]
+    },
+    {
+      "case": 9,
+      "candidate": 2,
+      "title": "不要把 --headless 或跳过 TUI 等同于脱离宿主进程",
+      "decision": "revise",
+      "note": "L21.1、L22.1 支持当前无界面分支仍传入宿主上下文。单个实现不足以推出所有独立运行都必须由该分支创建进程。保留入口追踪方法，删除唯一实现条件。",
+      "evidence_ids": [
+        "L8.1",
+        "L13.1",
+        "L21.1",
+        "L22.1"
+      ]
+    },
+    {
+      "case": 10,
+      "candidate": 1,
+      "title": "通过 package exports 将子路径导入统一到源码目录",
+      "decision": "revise",
+      "note": "L30.1、L39.1、L40.1、L42.1 至 L44.1 支持映射修改和已执行检查。Svelte 侧类型检查与构建、bin 侧类型检查通过。L29.1 记录另一个构建入口失败，之后没有重跑该构建。将“所有消费者生效”收窄至实测范围。",
+      "evidence_ids": [
+        "L9.1",
+        "L7.1",
+        "L13.1",
+        "L30.1",
+        "L39.1",
+        "L40.1",
+        "L42.1",
+        "L43.1",
+        "L44.1"
+      ]
+    },
+    {
+      "case": 10,
+      "candidate": 2,
+      "title": "Vite UNRESOLVED_ENTRY 先核对 lib.entry 是否指向真实入口",
+      "decision": "retain",
+      "note": "L29.1 给出入口解析失败，L20.1 和 L24.1 支持配置与实际文件路径对照。作为入口错误的诊断方法保留，未据此宣称修复完成。",
+      "evidence_ids": [
+        "L29.1",
+        "L20.1",
+        "L24.1"
+      ]
+    }
+  ]
+}

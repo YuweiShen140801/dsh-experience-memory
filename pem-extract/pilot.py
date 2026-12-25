@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import subprocess
 import time
+import trace_io
 
 BASE = Path(__file__).resolve().parent
 DSH = Path("/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh")
@@ -125,16 +126,23 @@ def quote_matches(event, quote):
     return isinstance(arguments, dict) and quote in arguments.values()
 
 
-def validate(reply, events):
+class MissingPair(ValueError):
+    """The model did not cite both sides of a tool interaction."""
+
+
+def validate(reply, events, *, review_links=None, version="v1"):
     data = json.loads(reply)
     check(isinstance(data, dict) and set(data) == {"candidates"}, "Expected candidates object")
     items = data["candidates"]
     check(isinstance(items, list) and len(items) <= 2, "Expected zero to two candidates")
     lookup = {e["id"]: e for e in events}
+    check(len(lookup) == len(events), "Duplicate event ID")
+    order = {key: index for index, key in enumerate(lookup)}
     strings = {"title", "when", "expectedEffect"}
     arrays = {"preconditions", "unless", "content", "checks"}
-    for item in items:
-        check(isinstance(item, dict) and set(item) == {"record", "evidence"}, "Bad candidate")
+    for number, item in enumerate(items, 1):
+        evidence_key = "evidence_ids" if version == "v4" else "evidence"
+        check(isinstance(item, dict) and set(item) == {"record", evidence_key}, "Bad candidate")
         rec = item["record"]
         check(isinstance(rec, dict) and set(rec) == strings | arrays | {"kind"}, "Bad fields")
         check(rec["kind"] in ("workflow", "strategy", "pitfall"), "Unknown kind")
@@ -143,6 +151,9 @@ def validate(reply, events):
         check(rec["content"] and rec["checks"], "Missing procedure or check")
         texts = [rec[k] for k in strings] + [v for k in arrays for v in rec[k]]
         check(all(isinstance(t, str) and t.strip() for t in texts), "Blank or non-text value")
+        if version == "v4":
+            item["links_from_trace"] = trace_io.resolve_evidence(item["evidence_ids"], lookup)
+            continue
         evidence = item["evidence"]
         check(isinstance(evidence, list), "Expected evidence list")
         cited = set()
@@ -152,11 +163,23 @@ def validate(reply, events):
             check(isinstance(eid, str) and eid in lookup, "Unknown event")
             check(quote_matches(lookup[eid], quote), f"Quote not found in {eid}")
             cited.add(eid)
-        check(any(lookup[k].get("call") in cited for k in cited), "Missing call/result pair")
+        results = [lookup[k] for k in sorted(cited, key=order.get) if lookup[k]["role"] == "result"]
+        for event in results:
+            call = lookup.get(event.get("call"))
+            check(call is not None and call["role"] == "call"
+                  and call.get("tool") and call["tool"] == event.get("tool")
+                  and order[call["id"]] < order[event["id"]], "Invalid tool link")
+        if not any(event["call"] in cited for event in results):
+            # Strict validation never credits a link supplied by the program.
+            if review_links is None or not results or any(lookup[k]["role"] == "call" for k in cited):
+                raise MissingPair("Missing call/result pair")
+            for event in results:
+                review_links.append({"candidate": number, "result": event["id"],
+                                     "call": event["call"], "tool": event["tool"]})
     return data
 
 
-def extract(stream, events, folder):
+def parse_stream(stream):
     final, usage, calls = [], [], []
     for line in stream.splitlines():
         obj = json.loads(line)
@@ -166,14 +189,18 @@ def extract(stream, events, folder):
             calls.append(obj.get("tool"))
         elif obj.get("phase") == "step_end":
             usage.append(obj.get("usage"))
-    response = {"final": final, "usage": usage, "tools": calls}
+    return {"final": final, "usage": usage, "tools": calls}
+
+
+def extract(stream, events, folder, *, version="v1"):
+    response = parse_stream(stream)
     dump(folder / "response.json", response)
-    result = validate_response(response, events)
+    result = validate_response(response, events, version=version)
     dump(folder / "candidates.json", result)
     return len(result["candidates"])
 
 
-def validate_response(response, events):
+def response_text(response):
     check(response["tools"] == [], "Unexpected tool use")
     final = response["final"]
     check(len(final) == 1 and isinstance(final[0].get("text"), str), "Missing final response")
@@ -181,10 +208,17 @@ def validate_response(response, events):
     check(reason is None or reason.get("kind") == "completed", "Incomplete DSH response")
     text = final[0]["text"].strip()
     fence = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", text, re.S)
-    return validate(fence[1] if fence else text, events)
+    return fence[1] if fence else text
 
 
-PROMPTS = {"v1": "prompt.zh.txt", "v2": "prompt.v2.zh.txt"}
+def validate_response(response, events, *, review_links=None, version="v1"):
+    return validate(response_text(response), events, review_links=review_links, version=version)
+
+
+PROMPTS = {"v1": "prompt.zh.txt", "v2": "prompt.v2.zh.txt", "v3": "prompt.v3.zh.txt",
+           "v4": "prompt.v4.zh.txt"}
+BATCH_PLANS = {"v2": ("pilot02", "cases.json", 2), "v3": ("pilot02", "cases.v3.json", 1),
+               "v4": ("pilot03", "cases.json", 1)}
 
 
 def headless_env():
@@ -212,7 +246,46 @@ def run(version="v1"):
 
 
 def task_text(prompt, sample):
-    return prompt + "\n历史轨迹 JSON\n" + json.dumps(sample["events"], ensure_ascii=False)
+    # Native IDs and inferred links stay local. The frozen pilot keeps the v3 event view.
+    events = sample["events"]
+    if sample.get("format") == "normalized-v1":
+        events = [{k: v for k, v in event.items() if k not in ("node", "key", "link", "result", "status")}
+                  for event in events]
+    return prompt + "\n历史轨迹 JSON\n" + json.dumps(events, ensure_ascii=False)
+
+
+def prepare_v4(root, target):
+    """Pin the same reviewed diagnostic sample and preserve the v3 input view."""
+    previous = BASE / "pilot02"
+    case, = json.loads((previous / "cases.v3.json").read_bytes())["cases"]
+    old = (previous / case["file"]).read_bytes()
+    check(sha256(old).hexdigest() == case["sha256"], "Prior sample changed")
+    sample = json.loads(old)
+    normalized = trace_io.load_trace(root, sample)["events"]
+    check(len(normalized) == len(sample["events"]), "Event count changed")
+    events = []
+    for prior, event in zip(sample["events"], normalized):
+        text = re.sub("woxqaq", "<owner>", event["text"], flags=re.I)
+        check(text == prior["text"] and event["role"] == prior["role"]
+              and event["id"] == prior["id"], "Unexpected source event")
+        if prior["role"] == "result":
+            check(event["call"] == prior["call"] and event["status"] == ("error" if prior["error"] else "ok"),
+                  "Source tool result changed")
+        events.append({**prior, **{k: event[k] for k in ("node","key","link","result","status") if k in event}})
+    prepared = {**sample, "format": "normalized-v1", "events": events}
+    check(task_text("", prepared) == task_text("", sample), "Model-visible events changed")
+    target.mkdir(exist_ok=False)
+    path = target / case["file"]
+    dump(path, prepared)
+    dump(target / "cases.json", {"prompt": "v4",
+        "prompt_sha256": sha256((BASE / PROMPTS["v4"]).read_bytes()).hexdigest(),
+        "cases": [{"file": path.name, "sha256": sha256(path.read_bytes()).hexdigest()}]})
+
+
+def headless_command():
+    return [str(DSH), "headless", "--patch", str(BASE / "no-tools.patch.yml"),
+            "--patch", str(BASE / "provider.patch.yml"), "--json",
+            "--permission-mode", "read-only", "--approval-policy", "never", "-"]
 
 
 def submit(raw, version, prompt, env, group):
@@ -222,9 +295,7 @@ def submit(raw, version, prompt, env, group):
     work = folder / "workspace"
     work.mkdir(parents=True)
     print("结果目录", folder, flush=True)
-    cmd = [str(DSH), "headless", "--patch", str(BASE / "no-tools.patch.yml"),
-           "--patch", str(BASE / "provider.patch.yml"), "--json",
-           "--permission-mode", "read-only", "--approval-policy", "never", "-"]
+    cmd = headless_command()
     meta = dict(session=sample["session_id"], source_sha256=sample["sha256"], group=group,
                 configured_provider="pem-gateway", configured_model=env["DEEPSEEK_MODEL"],
                 prompt_version=version, prompt_sha256=sha256(prompt.encode()).hexdigest(),
@@ -242,17 +313,34 @@ def submit(raw, version, prompt, env, group):
                  "errors": [line.replace(key, "[redacted]")[:1600] for line in proc.stdout.splitlines()
                             if re.match(r'^\{\s*"type"\s*:\s*"error"', line)]})
             raise ValueError(f"DSH exited {proc.returncode}")
-        n = extract(proc.stdout, sample["events"], folder)
+        n = extract(proc.stdout, sample["events"], folder, version=version)
         meta.update(status="checked", count=n)
         print(f"结构与证据引用检查通过，候选经验 {n} 条。")
+    except MissingPair as exc:
+        meta.update(status="failed", error=str(exc))
+        try:
+            recheck(folder, meta, raw, prompt)
+        except (ValueError, KeyError, TypeError, OSError) as problem:
+            raise SystemExit("缺少成对的工具调用和结果引用，无法自动关联。请保留结果目录。") from problem
+        print("原响应缺少成对引用。轨迹关联已另存供复核，未计入通过。")
     except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as exc:
         meta.update(status="failed", error=str(exc)[:300])
-        why = str(exc) if str(exc).startswith("Quote not found in L") else type(exc).__name__
+        why = failure_reason(exc)
         raise SystemExit(f"本次未通过（{why}）。请保留结果目录，无需重试。") from exc
     finally:
         meta["elapsed_ms"] = round((time.monotonic() - start) * 1000)
         dump(folder / "run.json", meta)
     return meta
+
+
+def failure_reason(exc):
+    if isinstance(exc, MissingPair):
+        return "缺少成对的工具调用和结果引用"
+    if isinstance(exc, json.JSONDecodeError):
+        return f"JSON 格式错误，行 {exc.lineno} 列 {exc.colno}"
+    if isinstance(exc, ValueError):
+        return str(exc)[:120]
+    return type(exc).__name__
 
 
 def recheck(folder, meta, raw, prompt):
@@ -268,30 +356,34 @@ def recheck(folder, meta, raw, prompt):
     check(len(response["final"]) == 1 and
           (response["final"][0].get("reason") or {}).get("kind") == "completed",
           "Cannot recover incomplete run")
-    result = validate_response(response, sample["events"])
+    links = []
+    result = validate_response(response, sample["events"], review_links=links,
+                               version=meta.get("prompt_version", "v1"))
     target = folder / "recheck"
     target.mkdir(exist_ok=True)
-    for name, data in [
-        ("candidates.json", result),
-        ("validation.json", {"status": "checked", "count": len(result["candidates"]),
-                            "original_error": meta["error"], "model_calls": 0,
-                            "response_sha256": sha256(saved).hexdigest()})
-    ]:
+    audit = {"status": "needs_review" if links else "checked", "count": len(result["candidates"]),
+             "original_error": meta["error"], "model_calls": 0,
+             "response_sha256": sha256(saved).hexdigest()}
+    if links:
+        audit["links_from_trace"] = links
+    output = "review-only.json" if links else "candidates.json"
+    for name, data in [(output, result), ("validation.json", audit)]:
         path = target / name
         if path.exists():
             check(json.loads(path.read_bytes()) == data, "Conflicting recheck data")
         else:
             dump(path, data)
-    return len(result["candidates"])
+    return None if links else len(result["candidates"])
 
 
-def batch(offline=False):
-    root = BASE / "pilot02"
-    plan = json.loads((root / "cases.json").read_bytes())
-    version = plan["prompt"]
+def batch(offline=False, version="v2"):
+    group, filename, size = BATCH_PLANS[version]
+    root = BASE / group
+    plan = json.loads((root / filename).read_bytes())
+    check(plan["prompt"] == version, "Batch prompt version mismatch")
     prompt = (BASE / PROMPTS[version]).read_text(encoding="utf-8")
     check(sha256(prompt.encode()).hexdigest() == plan["prompt_sha256"], "Prompt changed")
-    check(len(plan["cases"]) == 2, "Expected two pilot cases")
+    check(len(plan["cases"]) == size, "Unexpected pilot case count")
     samples = {}
     for case in plan["cases"]:
         check(re.fullmatch(r"[0-9a-f-]{36}\.json", case["file"]), "Invalid case name")
@@ -300,13 +392,14 @@ def batch(offline=False):
         check(digest == case["sha256"], "Pilot case changed")
         check(json.loads(raw)["session_id"] + ".json" == case["file"], "Session mismatch")
         samples[digest] = raw
-    check(len(samples) == 2, "Duplicate case")
+    check(len(samples) == size, "Duplicate case")
     env = headless_env()
     completed = set()
+    pending_review = set()
     for file in (BASE / "runs").glob("*/run.json"):
         meta = json.loads(file.read_bytes())
         digest = meta.get("sample_sha256")
-        if (meta.get("group") != "pilot02" or digest not in samples
+        if (meta.get("group") != group or digest not in samples
                 or meta.get("prompt_sha256") != plan["prompt_sha256"]
                 or meta.get("configured_provider") != "pem-gateway"
                 or meta.get("configured_model") != env["DEEPSEEK_MODEL"]):
@@ -317,31 +410,45 @@ def batch(offline=False):
             try:
                 count = recheck(file.parent, meta, samples[digest], prompt)
             except (ValueError, KeyError, TypeError) as exc:
-                raise SystemExit(f"{file.parent.name} 的原响应未通过复核，已停止，未重新调用模型。") from exc
+                raise SystemExit(f"{file.parent.name} 复核失败（{failure_reason(exc)}），未重新调用模型。") from exc
+            if count is None:
+                pending_review.add(digest)
+                continue
             print(f"{file.parent.name} 离线复核通过，候选经验 {count} 条。")
             completed.add(digest)
     for i, (digest, raw) in enumerate(samples.items(), 1):
         if digest in completed:
-            print(f"{i}/2 已完成，跳过。")
+            print(f"{i}/{size} 已完成，跳过。")
+            continue
+        if digest in pending_review:
+            print(f"{i}/{size} 原响应缺少成对引用，已按轨迹关联供复核。未计入通过，跳过重复提交。")
             continue
         if offline:
-            print(f"{i}/2 待运行，离线模式不提交。")
+            print(f"{i}/{size} 待运行，离线模式不提交。")
             continue
-        print(f"{i}/2 提交新会话。", flush=True)
-        submit(raw, version, prompt, env, "pilot02")
+        print(f"{i}/{size} 提交新会话。", flush=True)
+        submit(raw, version, prompt, env, group)
 
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser()
     sub = cli.add_subparsers(dest="action", required=True)
     sub.add_parser("prepare").add_argument("root", type=Path)
-    sub.add_parser("run").add_argument("--prompt", choices=PROMPTS, default="v1")
-    sub.add_parser("batch", help="Run the two pilot02 samples using the frozen v2 prompt").add_argument(
-        "--offline", action="store_true", help="Check saved responses without submitting tasks")
+    sub.add_parser("prepare-v4").add_argument("root", type=Path)
+    sub.add_parser("run").add_argument("--prompt", choices=("v1", "v2", "v3"), default="v1")
+    sub.add_parser("audit", help="Offline adapter audit of frozen sources").add_argument("root", type=Path)
+    batch_cli = sub.add_parser("batch", help="v2: both cases, v3/v4: diagnostic case only")
+    batch_cli.add_argument("--prompt", choices=BATCH_PLANS, default="v2")
+    batch_cli.add_argument("--offline", action="store_true", help="Check saved responses without submitting tasks")
     args = cli.parse_args()
     if args.action == "prepare":
         prepare(args.root, BASE / "pilot01")
+    elif args.action == "prepare-v4":
+        prepare_v4(args.root, BASE / "pilot03")
+    elif args.action == "audit":
+        index = json.loads((BASE / "pilot01/index.json").read_bytes())
+        print(json.dumps(trace_io.audit(args.root, index)["by_harness"], indent=2))
     elif args.action == "batch":
-        batch(offline=args.offline)
+        batch(offline=args.offline, version=args.prompt)
     else:
         run(args.prompt)

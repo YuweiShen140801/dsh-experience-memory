@@ -1,0 +1,10 @@
+{
+  "case": 2,
+  "candidate": 1,
+  "source_run": "20261225T041733009647Z",
+  "title": "Windows 下脚本报 spawn EINVAL 时先核对本地 CLI 路径与依赖包名是否错配",
+  "reviewer": "user",
+  "answer": "B",
+  "decision": "revise",
+  "criterion": "保留排查方法，将未经验证的根因标记为假设。"
+}

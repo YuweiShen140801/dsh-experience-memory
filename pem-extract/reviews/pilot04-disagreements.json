@@ -1,0 +1,102 @@
+{
+  "scope": "仅原始严格校验中六条分歧，未修改候选，未批准入库。",
+  "rows": [
+    {
+      "case": 1,
+      "candidate": 1,
+      "source_run": "20261225T041709620571Z",
+      "title": "调整分组列表默认展示上限时统一修改数量常量并校验引用",
+      "reviewer": "assistant",
+      "decision": "revise",
+      "evidence_ids": [
+        "L10.1",
+        "L14.1",
+        "L12.1"
+      ],
+      "assistant_note": "保留共享上限常量的做法。轨迹先修改、再构建、最后核对切片。把修改前核对两个切片标为建议，去掉固定顺序，未实测界面。"
+    },
+    {
+      "case": 1,
+      "candidate": 2,
+      "source_run": "20261225T041709620571Z",
+      "title": "前端构建的 chunk 体积警告不等于构建失败",
+      "reviewer": "assistant",
+      "decision": "retain",
+      "evidence_ids": [
+        "L12.1"
+      ],
+      "assistant_note": "L12.1 同时包含完成标记和体积警告，工具返回成功。可独立指导构建状态判断，保留成功状态和完成标记的前提，不覆盖项目的阻断规则。"
+    },
+    {
+      "case": 2,
+      "candidate": 1,
+      "source_run": "20261225T041733009647Z",
+      "title": "Windows 下脚本报 spawn EINVAL 时先核对本地 CLI 路径与依赖包名是否错配",
+      "reviewer": "user",
+      "answer": "B",
+      "decision": "revise",
+      "criterion": "保留排查方法，将未经验证的根因标记为假设。",
+      "evidence_ids": [
+        "L7.1",
+        "L9.1",
+        "L10.1",
+        "L12.1",
+        "L14.1"
+      ],
+      "assistant_note": "确认了旧路径缺失和新路径存在。回退命令未安装属于假设，需在原环境验证，未重跑原任务。"
+    },
+    {
+      "case": 6,
+      "candidate": 2,
+      "source_run": "20261225T041838998742Z",
+      "title": "用可滚动内容面板和占位隐藏解决固定容器内长内容溢出",
+      "reviewer": "user",
+      "answer": "B",
+      "decision": "revise",
+      "criterion": "明确区分已执行步骤和未执行的验证建议。",
+      "evidence_ids": [
+        "L75.1",
+        "L79.1",
+        "L82.1",
+        "L85.1",
+        "L90.1"
+      ],
+      "assistant_note": "代码修改已执行。实际视口中的滚动效果和返回入口可达性均待验证。"
+    },
+    {
+      "case": 9,
+      "candidate": 2,
+      "source_run": "20261225T041945174485Z",
+      "title": "不要把 --headless 或跳过 TUI 等同于脱离宿主进程",
+      "reviewer": "assistant",
+      "decision": "revise",
+      "evidence_ids": [
+        "L8.1",
+        "L13.1",
+        "L21.1",
+        "L22.1"
+      ],
+      "assistant_note": "保留追踪宿主上下文的方法。删除必须由无界面分支自行创建进程的普遍限制。"
+    },
+    {
+      "case": 10,
+      "candidate": 1,
+      "source_run": "20261225T042015021682Z",
+      "title": "通过 package exports 将子路径导入统一到源码目录",
+      "reviewer": "assistant",
+      "decision": "revise",
+      "evidence_ids": [
+        "L9.1",
+        "L7.1",
+        "L13.1",
+        "L30.1",
+        "L39.1",
+        "L40.1",
+        "L42.1",
+        "L43.1",
+        "L44.1"
+      ],
+      "assistant_note": "限定为 Svelte 类型检查与构建及 bin 类型检查通过。bin 构建入口曾报错且未重跑，其他消费者未验证。"
+    }
+  ]
+}

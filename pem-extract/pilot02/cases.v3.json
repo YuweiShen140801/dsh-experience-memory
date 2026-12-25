@@ -1,0 +1,10 @@
+{
+  "prompt": "v3",
+  "prompt_sha256": "c8a079e99a6e7ea1e529325dfebecbcbe086a7283b99e72d8676109af4ab8652",
+  "cases": [
+    {
+      "file": "019deeb6-aa24-7039-a84b-520013b62ed5.json",
+      "sha256": "19439d076120dc7bbd02aad4a33fa1b064d448632cd978d8676eab3a52ddb1ed"
+    }
+  ]
+}

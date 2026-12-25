@@ -1,0 +1,18 @@
+{
+  "run": "20261225T035606196894Z",
+  "reviewer": "assistant",
+  "split": "development",
+  "prompt": "v2",
+  "session": "019dd515-324b-748d-aa15-4b5699570f1d",
+  "usage": {
+    "inputTokens": 1764,
+    "outputTokens": 129,
+    "totalTokens": 2149,
+    "cacheReadTokens": 256
+  },
+  "elapsed_ms": 4483,
+  "expected_count": 0,
+  "actual_count": 0,
+  "decision": "pass",
+  "basis": "用户仅问候。三次目录、文档和版本库状态检查没有明确的任务目标、纠错或可验证的策略收益。DSH 正常结束，明确返回空列表。单个样本不能估算总体误提取率。"
+}

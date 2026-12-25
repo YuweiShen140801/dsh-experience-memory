@@ -1,0 +1,56 @@
+{
+  "run": "20261225T040829787599Z",
+  "reviewer": "assistant",
+  "prompt": "v4",
+  "split": "development",
+  "session": "019deeb6-aa24-7039-a84b-520013b62ed5",
+  "model_visible_input_matches_v3": true,
+  "usage": {
+    "inputTokens": 3941,
+    "outputTokens": 2525,
+    "totalTokens": 6594,
+    "cacheReadTokens": 128
+  },
+  "elapsed_ms": 22968,
+  "strict_validation": "checked",
+  "candidates_count": 2,
+  "evidence_links": {
+    "candidate_1": 4,
+    "candidate_2": 2,
+    "total_resolved_pairs": 6,
+    "truncated_pairs": 0,
+    "error_or_rejected_pairs": 0
+  },
+  "comparison_same_sample": {
+    "v2_run": "20261225T034736535749Z",
+    "v2_strict": "failed",
+    "v2_offline_recovery": "checked",
+    "v2_total_tokens": 12720,
+    "v2_elapsed_ms": 116113,
+    "v3_run": "20261225T035804032278Z",
+    "v3_strict": "failed",
+    "v3_offline_recovery": "needs_review (8/8 trace_linked_pairs, 0 model_cited_pairs)",
+    "v3_v4_offline_replay": "8/8 resolved, not counted as real v4 pass",
+    "v3_total_tokens": 10882,
+    "v3_elapsed_ms": 43961,
+    "v4_run": "20261225T040829787599Z",
+    "v4_strict": "checked",
+    "v4_total_tokens": 6594,
+    "v4_elapsed_ms": 22968
+  },
+  "decisions": [
+    {
+      "candidate": 1,
+      "decision": "retain",
+      "basis": "L8.1(L6.3)、L10.1(L9.2)、L19.1(L18.2)、L17.1(L16.2) 全部由程序确定性关联且无截断。内容严格限定在已执行的诊断流程与观察结果，明确区分“帮助中列出选项”与“执行效果”，消除了 v2/v3 中未执行的升级命令和假设的 git 提交/标签检查。",
+      "notes": "保留了 pnpm-workspace.yaml 与 --workspaces/--include-workspace-root 等具体工具条件，属于 pnpm 场景下的可复用诊断流程。"
+    },
+    {
+      "candidate": 2,
+      "decision": "retain_with_minor_revision",
+      "basis": "L15.1(L14.2) 与 L17.1(L16.2) 直接支持 pnpm help version 无结果、改用 pnpm version --help 返回用法与选项。无未执行断言。",
+      "changes": "checks 中“pnpm help version / pnpm version --help”可泛化为“pnpm help <子命令> / pnpm <子命令> --help”，同时注意与候选 1 共用 L17.1，跨样本评测时需观察拆分粒度是否稳定。"
+    }
+  ],
+  "next": "单样本 P0 证据机制闭环已验证。避免继续针对同一开发样本微调 Prompt，下一步准备跨 Harness（如 Pi、Claude Code、OpenCode）与多轮/反例小规模样本验证，或推进 P1 任务切分与语义证据评审。"
+}

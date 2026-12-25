@@ -1,0 +1,122 @@
+{
+  "group": "pilot04",
+  "prompt": "v4",
+  "model": "DeepSeek-V4.1-Flash",
+  "config": {
+    "prompt.v4.zh.txt": "60147a67eaf06afd38d1fd9522ff27518ba1f7edbd2cf9fca4c81655bf4f3440",
+    "no-tools.patch.yml": "855ab49f5b6e5d7fb80f76b115f71255817ddd122429cadc8d31390dbdc1b5dc",
+    "provider.patch.yml": "f7ec3771d1b834adf2d7fbfa79f306d1e38cc5740c044a54ec584a454270e48e"
+  },
+  "cases": [
+    {
+      "index": 62,
+      "topic": "界面参数调整",
+      "session": "019dee41-31be-70e7-a1a7-ce085104eedd",
+      "harness": "pi",
+      "expect_empty": false,
+      "visible_results": 5,
+      "truncated_events": 3,
+      "input_chars": 8835,
+      "sha256": "dff490aebc9181e7aecf5ac7286fa4c9de959ae94a39a30dc1240ab28f413938"
+    },
+    {
+      "index": 120,
+      "topic": "构建与冒烟测试排查",
+      "session": "019e0d56-6753-7398-a502-ba2b31da948c",
+      "harness": "pi",
+      "expect_empty": false,
+      "visible_results": 10,
+      "truncated_events": 2,
+      "input_chars": 11588,
+      "sha256": "17e403fd22fb40cfff4aa8476b4296f6e9080d1b01fbd1220c948077f625c3a2"
+    },
+    {
+      "index": 12,
+      "topic": "无工具执行的代码问答",
+      "session": "4c09dfa9-ff25-4b4c-a2d0-d2fd702c64ee",
+      "harness": "claude_code",
+      "expect_empty": true,
+      "visible_results": 0,
+      "truncated_events": 2,
+      "input_chars": 4958,
+      "sha256": "44d2f129915d40e0863e4179f145d4fccc8df28cb0cdc74362ed32278452e837"
+    },
+    {
+      "index": 29,
+      "topic": "资料检索",
+      "session": "ses_129b55f7effeSKRtimLg9wxpXa",
+      "harness": "opencode",
+      "expect_empty": false,
+      "visible_results": 3,
+      "truncated_events": 4,
+      "input_chars": 9573,
+      "sha256": "420d7ba780c59526ddf5c6eb03dc690cfab7a82ab1b83b8d323eac1ce5f5cbd3"
+    },
+    {
+      "index": 119,
+      "topic": "界面刷新故障",
+      "session": "019e0d4d-119c-706f-9d5b-688c15b0df84",
+      "harness": "pi",
+      "expect_empty": false,
+      "visible_results": 19,
+      "truncated_events": 3,
+      "input_chars": 23330,
+      "sha256": "a6107db6fc99957c93cbee8a196be9eea121bea151699fb235a9d6e07442dfc9"
+    },
+    {
+      "index": 2,
+      "topic": "多轮界面适配",
+      "session": "0ca72c0c-ac42-400a-8ca6-cc31a787225f",
+      "harness": "claude_code",
+      "expect_empty": false,
+      "visible_results": 23,
+      "truncated_events": 4,
+      "input_chars": 28440,
+      "sha256": "ffefc6dba33517e5a420b3e2bd8534cab4009062e5cd35a5cc197b271e66b413"
+    },
+    {
+      "index": 28,
+      "topic": "只有工具调用的查询任务",
+      "session": "debaa898",
+      "harness": "cursor",
+      "expect_empty": true,
+      "visible_results": 0,
+      "truncated_events": 3,
+      "input_chars": 16074,
+      "sha256": "850e2f7df40d33480aad6f6310350d13c7317757de09b5bb647d0f7cf6d34b11"
+    },
+    {
+      "index": 98,
+      "topic": "类型错误修复",
+      "session": "c8922783-2419-4c15-9597-fd340d677241",
+      "harness": "pi",
+      "expect_empty": false,
+      "visible_results": 25,
+      "truncated_events": 8,
+      "input_chars": 31822,
+      "sha256": "92a0702f2982b58f2310235a432ec96da9a0d1ae31565a4050386eca398789e1"
+    },
+    {
+      "index": 99,
+      "topic": "架构可行性分析",
+      "session": "5334f192-c32d-4a17-8609-cbd5769ef433",
+      "harness": "pi",
+      "expect_empty": false,
+      "visible_results": 24,
+      "truncated_events": 14,
+      "input_chars": 40219,
+      "sha256": "174b6dc33db0369980c72e59862f18d7e272c892972bdd32bc92cfc96e166236"
+    },
+    {
+      "index": 127,
+      "topic": "跨包路径配置",
+      "session": "019e120a-5dcc-7285-b6c4-1c08665081de",
+      "harness": "pi",
+      "expect_empty": false,
+      "visible_results": 29,
+      "truncated_events": 10,
+      "input_chars": 38668,
+      "sha256": "f78b9b97a969e6bf2d125f0a7d11dcccf8654a9edfbdb28b9dad67f08b3fc9fd"
+    }
+  ]
+}

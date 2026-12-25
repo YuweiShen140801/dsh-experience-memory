@@ -1,0 +1,29 @@
+{
+  "run": "20261225T035804032278Z",
+  "reviewer": "assistant",
+  "prompt": "v3",
+  "split": "development",
+  "usage": {
+    "inputTokens": 3937,
+    "outputTokens": 6817,
+    "totalTokens": 10882,
+    "cacheReadTokens": 128
+  },
+  "elapsed_ms": 43961,
+  "strict_validation": "failed",
+  "reason": "Missing call/result pair",
+  "quotes": 8,
+  "quote_matches": 8,
+  "model_cited_pairs": 0,
+  "trace_linked_pairs": 8,
+  "model_calls_for_recheck": 0,
+  "decisions": [
+    {
+      "candidate": 1,
+      "decision": "revise_before_use",
+      "basis": "原文可核对，模型只引用工具结果。按轨迹关联后，能支持核对工作区配置、比较各包版本和切换帮助入口。v3 明确区分了选项存在和操作生效。",
+      "changes": "只保留已执行的诊断过程。升级后检查提交或标签属于未来建议，未在本次执行。未验证的升级效果和跨版本行为不应进入已验证经验。"
+    }
+  ],
+  "next": "后续在证据契约中区分模型选择的依据和程序还原的调用，原始严格通过率与离线可追溯率分别统计。"
+}

@@ -1,0 +1,148 @@
+/**
+ * PEM — schema definitions.
+ *
+ * Two schema vocabularies coexist by design, matching the DSH platform:
+ * - zod (`z`) validates the durable `ExperienceItem` records and the tool input
+ *   (used by `domainTable` and by the record tool's non-emptiness checks).
+ * - The value-schema DSL (`experienceItemValueSchema`) describes the item shape
+ *   for tool `output.schema` projections.
+ */
+
+import { z } from 'zod'
+import { EXPERIENCE_KINDS, EXPERIENCE_STATES, REVIEW_ACTIONS } from './lifecycle.js'
+
+export { EXPERIENCE_KINDS }
+
+// Keep the persisted schema permissive enough to reopen legacy records.
+const inputText = z.string().trim().min(1)
+export const itemIdInput = z.string().min(1).refine(id => id === id.trim(), {
+  message: 'itemId must not start or end with whitespace',
+})
+const nonEmptyString = z.string().min(1)
+const stringList = z.array(z.string())
+const contentList = z.array(nonEmptyString).min(1)
+
+/** One review-history entry, appended on every successful state transition. */
+export const reviewHistoryEntrySchema = z.object({
+  action: z.enum(REVIEW_ACTIONS),
+  fromState: z.enum(EXPERIENCE_STATES),
+  toState: z.enum(EXPERIENCE_STATES),
+  reason: nonEmptyString,
+  reviewedAt: nonEmptyString,
+  reviewedBy: nonEmptyString,
+})
+
+/**
+ * Validates the eight arguments of `experience_record`. `title`, `when`,
+ * `content` and `expectedEffect` must be non-empty; the list fields default to
+ * an empty list when omitted.
+ */
+export const recordInputSchema = z.object({
+  kind: z.enum(EXPERIENCE_KINDS),
+  title: inputText,
+  when: inputText,
+  preconditions: z.array(inputText).default([]),
+  unless: z.array(inputText).default([]),
+  content: z.array(inputText).min(1),
+  expectedEffect: inputText,
+  checks: z.array(inputText).default([]),
+})
+
+/**
+ * Validates the arguments of `experience_search`. `query` must contain at
+ * least one non-whitespace character; `limit` defaults to 3 and is bounded to
+ * 1..10 (the value-schema DSL has no numeric range, so it is enforced here).
+ */
+export const searchInputSchema = z.object({
+  query: z.string().min(1).refine(value => value.trim().length > 0, {
+    message: 'query must contain at least one non-whitespace character',
+  }),
+  kind: z.enum(EXPERIENCE_KINDS).optional(),
+  limit: z.number().int().min(1).max(10).default(3),
+})
+
+/** Validates the arguments of `experience_list`. */
+export const listInputSchema = z.object({
+  state: z.enum(EXPERIENCE_STATES).optional(),
+  kind: z.enum(EXPERIENCE_KINDS).optional(),
+  limit: z.number().int().min(1).max(100).default(20),
+  offset: z.number().int().min(0).default(0),
+})
+
+/** Validates the arguments of `experience_review`. */
+export const reviewInputSchema = z.object({
+  itemId: itemIdInput,
+  action: z.enum(REVIEW_ACTIONS),
+  reason: inputText,
+})
+
+/** Validates the arguments of `experience_delete`. */
+export const deleteInputSchema = z.object({
+  itemId: itemIdInput,
+})
+
+/**
+ * The durable shape of one stored experience record. This is the schema passed
+ * to `domainTable`, so every record is re-validated against it whenever the
+ * domain opens.
+ */
+export const experienceItemSchema = z.object({
+  itemId: nonEmptyString,
+  version: z.number().int().positive(),
+  kind: z.enum(EXPERIENCE_KINDS),
+  title: nonEmptyString,
+  when: nonEmptyString,
+  preconditions: stringList,
+  unless: stringList,
+  content: contentList,
+  expectedEffect: nonEmptyString,
+  checks: stringList,
+  state: z.enum(EXPERIENCE_STATES),
+  createdAt: nonEmptyString,
+  updatedAt: nonEmptyString,
+  createdBy: z.literal('manual'),
+  workspaceId: nonEmptyString,
+  reviewHistory: z.array(reviewHistoryEntrySchema).default([]),
+})
+
+/** DSL shape of one review-history entry. */
+export const reviewHistoryEntryValueSchema = {
+  type: 'object',
+  properties: {
+    action: { type: 'string', enum: REVIEW_ACTIONS },
+    fromState: { type: 'string', enum: EXPERIENCE_STATES },
+    toState: { type: 'string', enum: EXPERIENCE_STATES },
+    reason: { type: 'string' },
+    reviewedAt: { type: 'string' },
+    reviewedBy: { type: 'string' },
+  },
+  additionalProperties: false,
+}
+
+/**
+ * The item shape expressed in the tool value-schema DSL, for `output.schema`.
+ * Mirrors {@link experienceItemSchema} (storage validation) but in the form the
+ * tool registry enforces.
+ */
+export const experienceItemValueSchema = {
+  type: 'object',
+  properties: {
+    itemId: { type: 'string' },
+    version: { type: 'integer' },
+    kind: { type: 'string', enum: EXPERIENCE_KINDS },
+    title: { type: 'string' },
+    when: { type: 'string' },
+    preconditions: { type: 'array', items: { type: 'string' } },
+    unless: { type: 'array', items: { type: 'string' } },
+    content: { type: 'array', items: { type: 'string' } },
+    expectedEffect: { type: 'string' },
+    checks: { type: 'array', items: { type: 'string' } },
+    state: { type: 'string', enum: EXPERIENCE_STATES },
+    createdAt: { type: 'string' },
+    updatedAt: { type: 'string' },
+    createdBy: { type: 'string', const: 'manual' },
+    workspaceId: { type: 'string' },
+    reviewHistory: { type: 'array', items: reviewHistoryEntryValueSchema },
+  },
+  additionalProperties: false,
+}

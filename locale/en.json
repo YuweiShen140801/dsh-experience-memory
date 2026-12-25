@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Procedural Experience Memory",
+    "description": "Host-only PEM bundle that records, retrieves, searches, reviews, and deletes manually captured procedural experiences in a persistent DSH storage domain. Review and delete require one-time DSH approval. experience_ping reports the plugin version.",
+    "detail": "docs/DETAIL.md"
+  }
+}

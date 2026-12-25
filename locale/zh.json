@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Procedural Experience Memory",
+    "description": "PEM 的 Host-only bundle，将手动记录的流程经验持久化到 DSH 存储域。支持记录、读取、检索、审核与删除；审核与删除需经 DSH 单次审批；experience_ping 报告插件版本。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}

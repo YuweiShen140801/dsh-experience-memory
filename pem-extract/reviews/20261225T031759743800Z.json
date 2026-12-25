@@ -1,0 +1,37 @@
+{
+  "run": "20261225T031759743800Z",
+  "reviewer": "assistant",
+  "prompt": "v1",
+  "split": "development",
+  "input_sha256": "dba5b78bf068b4b21fd038b3b8d485a3d119379ef5589150126b9be817afec5c",
+  "elapsed_ms": 33053,
+  "usage": {
+    "inputTokens": 9868,
+    "outputTokens": 7469,
+    "cacheReadTokens": 0,
+    "cacheWriteTokens": 0,
+    "totalTokens": 17337
+  },
+  "quote_matches": 12,
+  "quotes": 12,
+  "independent_rules_recommended": 1,
+  "notes": [
+    "首轮仅评估提取，尚未测试复用效果。数字 1 是本次复核建议，不是预设输出数。",
+    "原始轨迹与准备样本匹配。L33.3 中选择命名导出的具体代码在输入里被截断，已在原始编辑参数核对。"
+  ],
+  "decisions": [
+    {
+      "candidate": 1,
+      "decision": "revise",
+      "basis": "L8.1、L9.2、L10.1 支持检查实际安装版本的导出列表。L33.3 和 L34.1 对应修改，L35.3 和 L36.1 支持重新检查。",
+      "changes": "确认存在语义匹配的命名导出后再迁移。若保留构建验证，应补充 L37.3 和 L38.1。验证按项目判据执行。"
+    },
+    {
+      "candidate": 2,
+      "decision": "merge_into_1",
+      "basis": "L35.3 至 L38.1 是第一条的验证步骤，本次构建成功并有体积警告。",
+      "changes": "验证步骤并入第一条 checks。项目脚本和输出放到证据。未见强制零警告要求，也无法据此认定其他项目允许相同警告。"
+    }
+  ],
+  "next": "比较同一样本的 v2 输出，关注是否存在独立决策、是否保留关键证据、是否把单次观察泛化为硬性要求。"
+}

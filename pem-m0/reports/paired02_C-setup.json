@@ -1,0 +1,20 @@
+{
+  "phase": "setup",
+  "workspace": "pem-m0/runs/paired02_C/R",
+  "pem_version": "0.4.2",
+  "itemId": "ba797486-d9f4-4eb8-a74d-68c642ecaea5",
+  "version": 1,
+  "state": "probation",
+  "title": "分页查询 Bug 并导出 CSV 时复用首次结果",
+  "seed_matches_plan": true,
+  "workspace_binding_verified": true,
+  "workspace_item_count": 1,
+  "approval": "allowed-once",
+  "queries": 0,
+  "fixture_sha256_both_arms": "e0b4c8c61feb692d4e0e23757e993b95724a79e052204963b3348e35613e056e",
+  "task_prompt_sha256_trimmed": "ea5d8aae72fb8a5acf01032e5ad60316559ac4bf2ca6367669e9959cc62483f4",
+  "offline_search_score": 0.7333333333333333,
+  "included_in_task_metrics": false,
+  "identical_content_to_round_1": true,
+  "separate_workspace_from_round_1": true
+}

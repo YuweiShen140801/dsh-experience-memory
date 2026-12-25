@@ -1,0 +1,42 @@
+{
+  "name": "@local/dsh-experience-memory",
+  "version": "0.4.2",
+  "private": true,
+  "type": "module",
+  "description": "PEM — Host-only Procedural Experience Memory bundle that records, retrieves, searches, reviews, and deletes manually captured experiences in a DSH storage domain.",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "test:integration": "node --test integration/*.test.js"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "storage.js",
+    "schema.js",
+    "retrieval.js",
+    "lifecycle.js",
+    "search-result.js",
+    "tools/*.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg"
+  ],
+  "engines": {
+    "dsh": "^0.3.0-rc.5"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-tools": "0.3.0-rc.5",
+    "@deepseek-ai/dsh-storage-domain": "0.3.0-rc.5",
+    "zod": "4.6.6"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

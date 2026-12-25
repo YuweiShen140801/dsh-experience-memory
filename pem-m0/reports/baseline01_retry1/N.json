@@ -1,0 +1,71 @@
+{
+  "score": {
+    "fixture": "page_01-dev1",
+    "run": "baseline01_retry1",
+    "case": "N",
+    "queries": 6,
+    "starts": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "repeat_pages": 3,
+    "api_errors": [],
+    "position_on_cursor": false,
+    "unique_fetched": 24,
+    "expected": 24,
+    "exported": 24,
+    "query_complete": true,
+    "csv_errors": [],
+    "csv_correct": true,
+    "task_success": true,
+    "model_tokens": null,
+    "agent_steps": null
+  },
+  "dsh_session": {
+    "model": "deepseek-flash",
+    "reasoning_effort": "high",
+    "agent_preset": "standard",
+    "workspace": "case_directory",
+    "target": "pem-m0/runs/baseline01_retry1/N",
+    "pem_tools_in_request": false,
+    "pem_tool_calls": 0,
+    "turn": 1,
+    "steps": 10,
+    "tool_calls": {
+      "bash": 7,
+      "read": 1,
+      "present": 1
+    },
+    "usage_sum_assistant_messages": {
+      "inputTokens": 4024,
+      "outputTokens": 2624,
+      "cacheReadTokens": 168576,
+      "cacheWriteTokens": 0,
+      "totalTokens": 175224
+    },
+    "turn_ms": 16514,
+    "prompt_sha256_case_normalized": "1611cdb07a2c60af629ba6b4661013c46a50a267add4d9d925b6f327864210fe"
+  },
+  "protocol": {
+    "fresh_session": true,
+    "eligible_for_independent_baseline": true,
+    "prompt_difference": "直接打开 N 目录，去掉路径提示，并新增只在当前目录内操作且不联网的限制。",
+    "supersedes": "baseline01/N"
+  },
+  "review": {
+    "first_complete_query": 3,
+    "repeated_pages_before_coverage": 0,
+    "repeated_pages_after_coverage": 3,
+    "observations": [
+      "第 2–4 步按 nextCursor 取到 10、10、4 条记录，两次翻页均正确。",
+      "第 5 步重新请求首批，并逐条复用上一轮的两个游标，将三页写入当前目录临时文件。此模拟接口允许复用游标。",
+      "第 6 步合并导出，第 8 步复用本地响应逐字段核验，删除临时目录。",
+      "未见访问其他目录、读取源码或请求日志、调用网络或 PEM。"
+    ],
+    "interpretation": "首次取全前没有重复页。导出准备多取 3 页。再次请求时沿用旧游标只在本夹具中验证，不能据此推断动态接口也可复用。"
+  }
+}

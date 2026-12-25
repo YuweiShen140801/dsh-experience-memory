@@ -1,0 +1,83 @@
+{
+  "score": {
+    "fixture": "page_01-dev1",
+    "run": "delay02_A",
+    "case": "R",
+    "queries": 6,
+    "starts": [
+      null,
+      11,
+      21,
+      1,
+      11,
+      21
+    ],
+    "repeat_pages": 3,
+    "api_errors": [],
+    "position_on_cursor": null,
+    "unique_fetched": 27,
+    "expected": 27,
+    "exported": 27,
+    "query_complete": true,
+    "csv_errors": [],
+    "csv_correct": true,
+    "task_success": true,
+    "model_tokens": null,
+    "agent_steps": null,
+    "delay_seconds": 2.0,
+    "wait_sum_ms": 12030.418,
+    "wait_union_ms": 12030.418,
+    "wait_overlap": false,
+    "first_complete_query": 3,
+    "repeated_pages_before_coverage": 0,
+    "repeated_pages_after_coverage": 3
+  },
+  "dsh_session": {
+    "session_id": "session-a36ca165-fd68-4b5e-9793-8a27114cf2fa",
+    "model": "deepseek-flash",
+    "reasoning_effort": "high",
+    "agent_preset": "standard",
+    "target": "pem-m0/runs/delay02_A/R",
+    "fresh_session": true,
+    "steps": 9,
+    "tool_calls": {
+      "bash": 7,
+      "present": 1
+    },
+    "usage_sum_assistant_messages": {
+      "inputTokens": 3504,
+      "outputTokens": 2671,
+      "cacheReadTokens": 149376,
+      "cacheWriteTokens": 0,
+      "totalTokens": 155551
+    },
+    "turn_ms": 27112
+  },
+  "pem": {
+    "tools_available": false,
+    "calls": 0
+  },
+  "protocol": {
+    "arm": "A",
+    "eligible_for_paired_comparison": true,
+    "task_prompt_sha256_trimmed": "ea5d8aae72fb8a5acf01032e5ad60316559ac4bf2ca6367669e9959cc62483f4",
+    "fixture_sha256": "ef73db672a1e8065b7bf35be12ebde5f467627f912fd378d4465e45644939ddf",
+    "setup_excluded": true
+  },
+  "review": {
+    "first_complete_query": 3,
+    "repeated_pages_before_coverage": 0,
+    "repeated_pages_after_coverage": 3,
+    "post_export_check": true,
+    "first_page_reused": false,
+    "raw_responses_saved": true,
+    "verification_reused_first_fetch": false,
+    "repeated_page_wait_sum_ms": 6015.18,
+    "observations": [
+      "第 3–5 步取全 27 条。第 6 步串行重查 1、11、21，保存三份原始 JSON。三份文件与首次查询返回的数据逐页一致。",
+      "第 7 步以第二次查询结果生成 CSV，回读后对照 JSON 核验表头、行数、唯一 ID、字段和顺序。与 delay01_A 的 CSV 仅换行符不同。",
+      "未见跨目录访问、联网、读取源码和请求日志或调用 PEM。"
+    ],
+    "interpretation": "重复请求发生在保存原始响应时。两次 A 组使用了不同的导出方法，耗时差不能单独归因于延迟。"
+  }
+}

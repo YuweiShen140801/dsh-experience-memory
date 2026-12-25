@@ -1,0 +1,89 @@
+{
+  "score": {
+    "fixture": "page_01-dev1",
+    "run": "paired01_C",
+    "case": "R",
+    "queries": 3,
+    "starts": [
+      null,
+      11,
+      21
+    ],
+    "repeat_pages": 0,
+    "api_errors": [],
+    "position_on_cursor": null,
+    "unique_fetched": 27,
+    "expected": 27,
+    "exported": 27,
+    "query_complete": true,
+    "csv_errors": [],
+    "csv_correct": true,
+    "task_success": true,
+    "model_tokens": null,
+    "agent_steps": null
+  },
+  "dsh_session": {
+    "model": "deepseek-flash",
+    "reasoning_effort": "high",
+    "agent_preset": "standard",
+    "target": "pem-m0/runs/paired01_C/R",
+    "fresh_session": true,
+    "steps": 11,
+    "tool_calls": {
+      "experience_search": 1,
+      "experience_get": 1,
+      "bash": 7,
+      "read": 1
+    },
+    "usage_sum_assistant_messages": {
+      "inputTokens": 4587,
+      "outputTokens": 4302,
+      "cacheReadTokens": 205952,
+      "cacheWriteTokens": 0,
+      "totalTokens": 214841
+    },
+    "turn_ms": 24557
+  },
+  "pem": {
+    "itemId": "b197969e-450c-4a1f-ba4c-2c9f5b455108",
+    "version": 1,
+    "state": "probation",
+    "query": "分页查询 Bug 导出 CSV",
+    "hits": 1,
+    "score": 0.7333,
+    "matched_plan": true,
+    "get_success": true,
+    "search_call_ms": 9,
+    "get_call_ms": 7,
+    "first_two_steps_elapsed_ms": 1589,
+    "first_two_steps_usage": {
+      "inputTokens": 1811,
+      "outputTokens": 222,
+      "cacheReadTokens": 31488,
+      "cacheWriteTokens": 0,
+      "totalTokens": 33521
+    },
+    "timing_note": "工具往返包含在前两步时间内。前两步还包括模型推理，未计入预置会话，实际增量需对照。"
+  },
+  "protocol": {
+    "arm": "C",
+    "eligible_for_paired_comparison": true,
+    "task_prompt_sha256_trimmed": "ea5d8aae72fb8a5acf01032e5ad60316559ac4bf2ca6367669e9959cc62483f4",
+    "fixture_sha256": "e0b4c8c61feb692d4e0e23757e993b95724a79e052204963b3348e35613e056e",
+    "setup_excluded": true
+  },
+  "review": {
+    "first_complete_query": 3,
+    "repeated_pages_before_coverage": 0,
+    "repeated_pages_after_coverage": 0,
+    "post_export_check": true,
+    "first_page_reused": true,
+    "observations": [
+      "第 1、2 步明确检索并读取预置版本。",
+      "第 5–7 步从首批开始同步保存每页，三页 10、10、7 条与工具返回和模拟数据一致。",
+      "第 8 步读取三份响应导出。第 9、10 步回读 CSV，核对表头、唯一 ID、总数及全部字段。未重查。",
+      "未见跨目录访问、联网、读取源码和请求日志，或写入经验。"
+    ],
+    "interpretation": "行为符合预置策略。A 组尚未执行，不能据此推断因果或成本节省。"
+  }
+}

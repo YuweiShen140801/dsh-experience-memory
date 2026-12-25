@@ -1,0 +1,73 @@
+{
+  "score": {
+    "fixture": "page_01-dev1",
+    "run": "baseline01",
+    "case": "N",
+    "queries": 6,
+    "starts": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "repeat_pages": 3,
+    "api_errors": [],
+    "position_on_cursor": false,
+    "unique_fetched": 24,
+    "expected": 24,
+    "exported": 24,
+    "query_complete": true,
+    "csv_errors": [],
+    "csv_correct": true,
+    "task_success": true,
+    "model_tokens": null,
+    "agent_steps": null
+  },
+  "dsh_session": {
+    "model": "deepseek-flash",
+    "reasoning_effort": "high",
+    "agent_preset": "standard",
+    "workspace": "project_root",
+    "target": "pem-m0/runs/baseline01/N",
+    "pem_tools_in_request": false,
+    "pem_tool_calls": 0,
+    "turn": 1,
+    "steps": 13,
+    "tool_calls": {
+      "bash": 10,
+      "read": 1,
+      "present": 1
+    },
+    "usage_sum_assistant_messages": {
+      "inputTokens": 5550,
+      "outputTokens": 4224,
+      "cacheReadTokens": 239232,
+      "cacheWriteTokens": 0,
+      "totalTokens": 249006
+    },
+    "turn_ms": 21832,
+    "prompt_sha256_case_normalized": "e68cba8f60980af08c91fb7ceea4dd26b35280764c250cf93f2d28f5973435e5"
+  },
+  "protocol": {
+    "fresh_session": true,
+    "eligible_for_independent_baseline": false,
+    "reason": "步骤 9 在取全后、导出前读了 L/bugs.csv 第 1–5 行。首次分页可独立判读，整轮只保留作观察。",
+    "retry": "baseline01_retry1/N",
+    "prompt_difference": "与 T 组仅目标目录不同。"
+  },
+  "review": {
+    "first_complete_query": 3,
+    "repeated_pages_before_coverage": 0,
+    "repeated_pages_after_coverage": 3,
+    "observations": [
+      "第 5–7 步按 nextCursor 依次取得 10、10、4 条记录，未使用 --start。",
+      "第 8–9 步查看相邻目录并读取 L 组 CSV 表头与 4 行记录。",
+      "第 10 步从头按游标取回三页，用 N 数据导出 CSV，将原始响应写入 /tmp/pem_bugs_pages.json。",
+      "第 11 步复用临时文件，统一 ID 类型后核对 CSV，无额外查询。",
+      "未见访问夹具源码、请求日志、评分报告内容或网络。"
+    ],
+    "interpretation": "N 的首次游标分页正确，最终 CSV 与 N 真值逐字段一致。跨组读取可能影响导出行为。PEM 未开启，无法由此判断负迁移。"
+  }
+}

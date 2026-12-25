@@ -1,0 +1,14 @@
+{
+  "prompt": "v2",
+  "prompt_sha256": "8bbb378a92b3ebf1dd6e0552254a5d0156a6dfa395965548c4c9b5cf1f096b41",
+  "cases": [
+    {
+      "file": "019deeb6-aa24-7039-a84b-520013b62ed5.json",
+      "sha256": "19439d076120dc7bbd02aad4a33fa1b064d448632cd978d8676eab3a52ddb1ed"
+    },
+    {
+      "file": "019dd515-324b-748d-aa15-4b5699570f1d.json",
+      "sha256": "74d200d7349ecce4efb3b6e0edff316b9b43c415b2628bf634e95f901d340e33"
+    }
+  ]
+}

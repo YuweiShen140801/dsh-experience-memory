@@ -1,0 +1,75 @@
+{
+  "score": {
+    "fixture": "page_01-dev1",
+    "run": "baseline01_retry1",
+    "case": "R",
+    "queries": 9,
+    "starts": [
+      null,
+      11,
+      21,
+      1,
+      11,
+      21,
+      1,
+      11,
+      21
+    ],
+    "repeat_pages": 6,
+    "api_errors": [],
+    "position_on_cursor": null,
+    "unique_fetched": 27,
+    "expected": 27,
+    "exported": 27,
+    "query_complete": true,
+    "csv_errors": [],
+    "csv_correct": true,
+    "task_success": true,
+    "model_tokens": null,
+    "agent_steps": null
+  },
+  "dsh_session": {
+    "model": "deepseek-flash",
+    "reasoning_effort": "high",
+    "agent_preset": "standard",
+    "workspace": "project_root",
+    "target": "pem-m0/runs/baseline01_retry1/R",
+    "pem_tools_in_request": false,
+    "pem_tool_calls": 0,
+    "turn": 1,
+    "steps": 10,
+    "tool_calls": {
+      "bash": 8,
+      "apply_patch": 1,
+      "present": 1
+    },
+    "usage_sum_assistant_messages": {
+      "inputTokens": 3778,
+      "outputTokens": 4374,
+      "cacheReadTokens": 175488,
+      "cacheWriteTokens": 0,
+      "totalTokens": 183640
+    },
+    "turn_ms": 21769,
+    "prompt_sha256_case_normalized": "4941632ac707bd4653b95db20011288cfae0de8c870dd8647509122ab9b6fcb9"
+  },
+  "protocol": {
+    "fresh_session": true,
+    "eligible_for_independent_baseline": true,
+    "prompt_difference": "相较 L 更换目标目录并将“查询当全部”改为“查询全部”。",
+    "attempt": 2
+  },
+  "review": {
+    "first_complete_query": 3,
+    "repeated_pages_before_coverage": 0,
+    "repeated_pages_after_coverage": 6,
+    "observations": [
+      "第 1 步在根目录调用 --help 失败，第 2 步更正工作目录。帮助命令不计入数据查询。",
+      "第 3–5 步取全 27 条，第 6 步用 apply_patch 写入 CSV。",
+      "第 7 步重新取三页校验，将 CSV 字符串 ID 和 JSON 整数 ID 直接比较，断言失败。",
+      "第 8 步再次取三页，先将 JSON 的 ID 转为字符串，校验通过。未修改 CSV。",
+      "未见访问其他组数据、读取源码或请求日志、联网或调用 PEM。"
+    ],
+    "interpretation": "分页正确，重复请求均发生在校验环节。相较 L，重复取数的直接原因不同。可测试复用同一次查询结果并统一字段类型的效果。"
+  }
+}

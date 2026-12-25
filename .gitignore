@@ -1,0 +1,23 @@
+# Local secrets and developer settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+.DS_Store
+.venv/
+node_modules/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Private workspaces, raw datasets, and local backups
+/pem-extract/runs/
+/pem-extract/pilot01/index.json
+/pem-m0/runs/
+/pem-m0/*-local-snapshot.zip
+/pem-m0/pem-*.patch
+/pi-web/
+/agent-traces/
+*.bundle

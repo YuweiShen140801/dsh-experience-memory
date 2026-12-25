@@ -1,0 +1,3 @@
+- insert:
+    - id: pem
+      name: '@local/dsh-experience-memory'

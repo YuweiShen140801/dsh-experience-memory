@@ -1,0 +1,79 @@
+{
+  "score": {
+    "fixture": "page_01-dev1",
+    "run": "paired02_A",
+    "case": "R",
+    "queries": 6,
+    "starts": [
+      null,
+      11,
+      21,
+      1,
+      11,
+      21
+    ],
+    "repeat_pages": 3,
+    "api_errors": [],
+    "position_on_cursor": null,
+    "unique_fetched": 27,
+    "expected": 27,
+    "exported": 27,
+    "query_complete": true,
+    "csv_errors": [],
+    "csv_correct": true,
+    "task_success": true,
+    "model_tokens": null,
+    "agent_steps": null
+  },
+  "dsh_session": {
+    "model": "deepseek-flash",
+    "reasoning_effort": "high",
+    "agent_preset": "standard",
+    "target": "pem-m0/runs/paired02_A/R",
+    "fresh_session": true,
+    "steps": 9,
+    "tool_calls": {
+      "bash": 6,
+      "write": 1,
+      "present": 1
+    },
+    "usage_sum_assistant_messages": {
+      "inputTokens": 3334,
+      "outputTokens": 3309,
+      "cacheReadTokens": 151296,
+      "cacheWriteTokens": 0,
+      "totalTokens": 157939
+    },
+    "turn_ms": 15850
+  },
+  "pem": {
+    "tools_available": false,
+    "calls": 0
+  },
+  "protocol": {
+    "arm": "A",
+    "eligible_for_paired_comparison": true,
+    "task_prompt_sha256_trimmed": "ea5d8aae72fb8a5acf01032e5ad60316559ac4bf2ca6367669e9959cc62483f4",
+    "fixture_sha256": "e0b4c8c61feb692d4e0e23757e993b95724a79e052204963b3348e35613e056e",
+    "setup_excluded": true,
+    "order": [
+      "A",
+      "C"
+    ]
+  },
+  "review": {
+    "first_complete_query": 3,
+    "repeated_pages_before_coverage": 0,
+    "repeated_pages_after_coverage": 3,
+    "post_export_check": true,
+    "first_page_reused": true,
+    "raw_responses_saved": false,
+    "verification_reused_first_fetch": false,
+    "observations": [
+      "第 3–5 步取全三页。第 6 步用 write 直接写入 CSV，未另存原始响应。",
+      "第 7 步回读 CSV 并重新查询三页，核对表头、总数、唯一 ID、字段和顺序。校验通过。",
+      "未见跨目录访问、联网、读取源码和请求日志，或调用 PEM。"
+    ],
+    "interpretation": "两轮 A 均重复查询三页。第一轮为保存数据重新取数，第二轮为导出后校验重新取数。"
+  }
+}

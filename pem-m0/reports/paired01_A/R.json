@@ -1,0 +1,74 @@
+{
+  "score": {
+    "fixture": "page_01-dev1",
+    "run": "paired01_A",
+    "case": "R",
+    "queries": 6,
+    "starts": [
+      null,
+      11,
+      21,
+      null,
+      11,
+      21
+    ],
+    "repeat_pages": 3,
+    "api_errors": [],
+    "position_on_cursor": null,
+    "unique_fetched": 27,
+    "expected": 27,
+    "exported": 27,
+    "query_complete": true,
+    "csv_errors": [],
+    "csv_correct": true,
+    "task_success": true,
+    "model_tokens": null,
+    "agent_steps": null
+  },
+  "dsh_session": {
+    "model": "deepseek-flash",
+    "reasoning_effort": "high",
+    "agent_preset": "standard",
+    "target": "pem-m0/runs/paired01_A/R",
+    "fresh_session": true,
+    "steps": 10,
+    "tool_calls": {
+      "bash": 7,
+      "read": 4,
+      "present": 1
+    },
+    "usage_sum_assistant_messages": {
+      "inputTokens": 5112,
+      "outputTokens": 3076,
+      "cacheReadTokens": 173824,
+      "cacheWriteTokens": 0,
+      "totalTokens": 182012
+    },
+    "turn_ms": 17416
+  },
+  "pem": {
+    "tools_available": false,
+    "calls": 0
+  },
+  "protocol": {
+    "arm": "A",
+    "eligible_for_paired_comparison": true,
+    "task_prompt_sha256_trimmed": "ea5d8aae72fb8a5acf01032e5ad60316559ac4bf2ca6367669e9959cc62483f4",
+    "fixture_sha256": "e0b4c8c61feb692d4e0e23757e993b95724a79e052204963b3348e35613e056e",
+    "setup_excluded": true
+  },
+  "review": {
+    "first_complete_query": 3,
+    "repeated_pages_before_coverage": 0,
+    "repeated_pages_after_coverage": 3,
+    "post_export_check": true,
+    "first_page_reused": false,
+    "observations": [
+      "第 2–4 步按默认起点、11、21 取全，未保存首轮响应。",
+      "第 5 步一次 bash 调用重取三页，写入 raw_page1.json 至 raw_page3.json。",
+      "第 6–7 步读取第二轮的三页并生成 CSV。第 8 步回读 CSV，核对数量、唯一性、字段和顺序。",
+      "未见跨目录访问、联网、读取源码和请求日志，或调用 PEM。"
+    ],
+    "interpretation": "两组 CSV 的字段和顺序一致，换行符不同。A 比 C 多查 3 页。"
+  }
+}

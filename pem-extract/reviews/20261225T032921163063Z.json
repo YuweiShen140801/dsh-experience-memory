@@ -1,0 +1,37 @@
+{
+  "run": "20261225T032921163063Z",
+  "reviewer": "assistant",
+  "prompt": "v2",
+  "split": "development",
+  "comparison": {
+    "v1": {
+      "run": "20261225T031759743800Z",
+      "provider": "deepseek-official",
+      "model": "deepseek-flash",
+      "reasoningEffort": "high",
+      "elapsed_ms": 33053,
+      "totalTokens": 17337
+    },
+    "v2": {
+      "provider": "pem-gateway",
+      "model": "DeepSeek-V4.1-Flash",
+      "reasoningEffort": null,
+      "elapsed_ms": 47681,
+      "totalTokens": 16845
+    },
+    "limits": "已核对相同的轨迹输入。DSH 会话的模型标识和服务配置不同，v2 未确认推理强度。每种配置仅一次，不能单独归因于提示词。"
+  },
+  "quote_matches": 12,
+  "quotes": 12,
+  "paired_actions": 5,
+  "independent_rules_recommended": 1,
+  "decisions": [
+    {
+      "candidate": 1,
+      "decision": "revise",
+      "basis": "已合并诊断、修改、类型检查与构建。L6.3 和 L8.1、L9.2 和 L10.1、L33.3 和 L34.1、L35.3 和 L36.1、L37.3 和 L38.1 构成五组调用与结果。警告判据回归项目自身策略。",
+      "changes": "将具体库名、输出示例放入证据。原始编辑确有命名导出替换，但准备样本截断了该行。轨迹未对比 any 方案，避免将建议写成已验证效果。类型检查与构建通过无法证明运行时完全正确。"
+    }
+  ],
+  "next": "保留 v2 进行两个未用过的开发样本检查，不自动入库。"
+}

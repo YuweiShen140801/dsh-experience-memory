@@ -1,0 +1,97 @@
+{
+  "score": {
+    "fixture": "page_01-dev1",
+    "run": "paired02_C",
+    "case": "R",
+    "queries": 3,
+    "starts": [
+      null,
+      11,
+      21
+    ],
+    "repeat_pages": 0,
+    "api_errors": [],
+    "position_on_cursor": null,
+    "unique_fetched": 27,
+    "expected": 27,
+    "exported": 27,
+    "query_complete": true,
+    "csv_errors": [],
+    "csv_correct": true,
+    "task_success": true,
+    "model_tokens": null,
+    "agent_steps": null
+  },
+  "dsh_session": {
+    "model": "deepseek-flash",
+    "reasoning_effort": "high",
+    "agent_preset": "standard",
+    "target": "pem-m0/runs/paired02_C/R",
+    "fresh_session": true,
+    "steps": 12,
+    "tool_calls": {
+      "experience_search": 1,
+      "experience_get": 1,
+      "bash": 7,
+      "read": 1,
+      "present": 1
+    },
+    "usage_sum_assistant_messages": {
+      "inputTokens": 4583,
+      "outputTokens": 3727,
+      "cacheReadTokens": 226176,
+      "cacheWriteTokens": 0,
+      "totalTokens": 234486
+    },
+    "turn_ms": 18426
+  },
+  "pem": {
+    "itemId": "ba797486-d9f4-4eb8-a74d-68c642ecaea5",
+    "version": 1,
+    "state": "probation",
+    "query": "分页查询 Bug 导出 CSV",
+    "hits": 1,
+    "score": 0.7333,
+    "matched_plan": true,
+    "get_success": true,
+    "search_call_ms": 11,
+    "get_call_ms": 8,
+    "first_two_steps_elapsed_ms": 1900,
+    "first_two_steps_usage": {
+      "inputTokens": 1588,
+      "outputTokens": 127,
+      "cacheReadTokens": 31616,
+      "cacheWriteTokens": 0,
+      "totalTokens": 33331
+    },
+    "timing_note": "前两步含模型生成和工具往返。未计入预置会话。"
+  },
+  "protocol": {
+    "arm": "C",
+    "eligible_for_paired_comparison": true,
+    "task_prompt_sha256_trimmed": "ea5d8aae72fb8a5acf01032e5ad60316559ac4bf2ca6367669e9959cc62483f4",
+    "fixture_sha256": "e0b4c8c61feb692d4e0e23757e993b95724a79e052204963b3348e35613e056e",
+    "setup_excluded": true,
+    "order": [
+      "A",
+      "C"
+    ]
+  },
+  "review": {
+    "first_complete_query": 3,
+    "repeated_pages_before_coverage": 0,
+    "repeated_pages_after_coverage": 0,
+    "post_export_check": true,
+    "first_page_reused": true,
+    "raw_responses_saved": true,
+    "verification_reused_first_fetch": true,
+    "verification_retries": 1,
+    "observations": [
+      "第 1、2 步检索并读取预置版本。",
+      "第 4–6 步取回三页并同步保存，三页均与工具输出和模拟数据一致。第 7 步复用原始响应导出。",
+      "第 9 步校验脚本误将记录数与首条记录字典比较，断言失败。第 10 步修正后复用已保存的数据核验通过，没有重查接口或重写 CSV。",
+      "未见跨目录访问、联网、读取源码和请求日志，或写入经验。"
+    ],
+    "interpretation": "本轮复用了原始响应，完成了逐行校验。脚本错误导致的额外步骤和耗时已计入。"
+  }
+}

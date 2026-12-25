@@ -1,0 +1,61 @@
+{
+  "source": "pi-web/_upload_staging/2026-04-28T17-13-49-388Z_019dd515-324b-748d-aa15-4b5699570f1d.jsonl",
+  "harness": "pi",
+  "session_id": "019dd515-324b-748d-aa15-4b5699570f1d",
+  "sha256": "c2ad766bfb3b65e3b7fd150ed1bfe5979b150c11068340b9c9562c07e39edb65",
+  "split": "development",
+  "events": [
+    {
+      "id": "L5.1",
+      "role": "user",
+      "text": "hello"
+    },
+    {
+      "id": "L6.2",
+      "role": "call",
+      "tool": "bash",
+      "text": "{\"command\": \"ls -la\"}"
+    },
+    {
+      "id": "L7.1",
+      "role": "result",
+      "tool": "bash",
+      "error": false,
+      "call": "L6.2",
+      "text": "total 236\ndrwxr-xr-x  23 <owner> staff    736  4月 28 16:42 .\ndrwxr-x--- 108 <owner> staff   3456  4月 28 20:56 ..\ndrwxr-xr-x   3 <owner> staff     96  4月 13 01:27 .agents\ndrwxr-xr-x  15 <owner> staff    480  4月 29 01:12 .git\ndrwxr-xr-x   3 <owner> staff     96  4月 24 17:04 .github\n-rw-r--r--   1 <owner> staff    294  4月 28 04:14 .gitignore\ndrwxr-xr-x   3 <owner> staff     96  4月 28 16:52 .pi\n-rw-r--r--   1 <owner> staff   1215  4月 27 14:42 AGENTS.md\ndrwxr-xr-x   3 <owner> staff     96  4月 13 01:30 dist\n-rw-r--r--   1 <owner> staff   1063  4月 24 17:04 LICENSE\ndrwxr-xr-x  24 <owner> staff    768  4月 28 16:42 node_modules\n-rw-r--r--   1 <owner> staff    280  4月 24 17:04 oslint.config.ts\n-rw-r--r--   1 <owner> staff    275  4月 24 17:04 oxfmt.config.ts\n-rw-r--r--   1 <owner> staff   1846  4月 28 16:42 package.json\ndrwxr-xr-x   5 <owner> staff    160  4月 24 17:04 packages\n-rw-r--r--   1 <owner> staff 193265  4月 28 16:42 pnpm-lock.yaml\n-rw-r--r--   1 <owner> staff   1723  4月 27 18:10 README.md\ndrwxr-xr-x   3 <owner> staff     96  4月 24 17:04 scripts\n-rw-r--r--   1 <owner> staff    225  4月 13 01:27 skills-lock.json\n-rw-r--r--   1 <owner> staff    180  4月 24 17:04 tsconfig.build.json\n-rw-r--r--   1 <owner> staff    516  4月 24 17:04 tsconfig.json\n-rw-r--r--   1 <owner> staff    294  4月 24 17:04 vitest.config.ts\ndrwxr-xr-x   4 <owner> staff    128  4月 29 01:11 web-dist\n"
+    },
+    {
+      "id": "L8.2",
+      "role": "call",
+      "tool": "read",
+      "text": "{\"path\": \"README.md\"}"
+    },
+    {
+      "id": "L9.1",
+      "role": "result",
+      "tool": "read",
+      "error": false,
+      "call": "L8.2",
+      "text": "# pi-web\n\nA [Pi](https://github.com/mariozechner/pi-coding-agent) extension that launch a\nWeb Shell.\n\nRunning `/web` inside Pi starts a local HTTP/WebSocket server and degrades the\nterminal to a read-only log view. Open the served URL in a browser to interact\nwith Pi through a full-featured chat UI.\n\n---\n\n## Quick start\n\nInstall the published package into your Pi environment:\n\n```bash\npi install npm:@<owner>/pi-web\n```\n\nStart Pi, then run:\n\n```\n/web\n```\n\nOpen the printed URL (default: `http://localhost:7036`) in your browser.\n\n---\n\n## Features\n\n- **Browser-based Pi client** — chat, command palette, diff viewer, tool cards,\n  markdown rendering with syntax highlighting\n- **WebSocket RPC bridge** — real-time bidirectional communication between the\n  browser and Pi's backend\n- **Multi-client support** — several browsers can connect simultaneously; events\n  are fanned out to all clients\n- **SPA static hosting** — the Vue 3 UI is served from `web-dist/` with fallback\n  routing\n\n---\n\n## Environment variables\n\n| Variable         | Description                                                                                      |\n| ---------------- | ------------------------------------------------------------------------------------------------ |\n| `PI_BRIDGE_PORT` | Bridge HTTP/WebSocket port (default: `8080`)                                                     |\n| `PI_BRIDGE_HOST` | Bridge bind host (default: `0.0.0.0`)                                                            |\n| `PI_WEB_DEBUG`   | Enable debug mode in the web UI (`1` or `true`), now debug mode only support show the message ID |\n\n---\n\n## License\n\nMIT\n\n## Known issues\n\n- Safari(IOS/MacOS) has problems on websocket connection\n"
+    },
+    {
+      "id": "L10.2",
+      "role": "call",
+      "tool": "bash",
+      "text": "{\"command\": \"git status --short\"}"
+    },
+    {
+      "id": "L11.1",
+      "role": "result",
+      "tool": "bash",
+      "error": false,
+      "call": "L10.2",
+      "text": "(no output)"
+    },
+    {
+      "id": "L12.2",
+      "role": "assistant",
+      "text": "Hello! 👋 I'm MiMo, your coding assistant. I see you're working on the pi-web project — a browser-based UI for the Pi coding agent.\n\nHow can I help you today? Whether you want to fix a bug, add a feature, explore the codebase, or something else entirely, I'm here to assist."
+    }
+  ]
+}

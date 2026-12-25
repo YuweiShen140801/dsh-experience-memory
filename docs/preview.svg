@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" fill="none">
+  <defs>
+    <linearGradient id="pemPreviewInk" x1="92" y1="74" x2="548" y2="232" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#67C7FE"/>
+      <stop offset="1" stop-color="#4A65E8"/>
+    </linearGradient>
+    <linearGradient id="pemPreviewBlock" x1="92" y1="84" x2="212" y2="216" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#78D1FF"/>
+      <stop offset="1" stop-color="#4A65E8"/>
+    </linearGradient>
+    <radialGradient id="pemPreviewGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(320 150) rotate(90) scale(150 280)">
+      <stop stop-color="#67C7FE" stop-opacity=".14"/>
+      <stop offset="1" stop-color="#67C7FE" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="300" fill="url(#pemPreviewGlow)"/>
+  <rect x="86" y="90" width="120" height="120" rx="28" fill="url(#pemPreviewBlock)"/>
+  <path d="M188 150A42 42 0 1 1 146 108" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round"/>
+  <path d="M146 96.5L160 108L146 119.5" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M125 162H139V151H152V140H166" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M218 150H338" stroke="url(#pemPreviewInk)" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 13"/>
+  <path d="M334 136L348 150L334 164" stroke="url(#pemPreviewInk)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="362" y="92" width="200" height="116" rx="26" fill="url(#pemPreviewInk)" fill-opacity=".08" stroke="url(#pemPreviewInk)" stroke-width="4"/>
+  <path d="M386 150H411L425 124L446 181L461 137L474 150H538" stroke="url(#pemPreviewInk)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="570" cy="150" r="5" fill="url(#pemPreviewInk)"/>
+  <path d="M578 141A9 9 0 0 1 578 159" stroke="url(#pemPreviewInk)" stroke-width="4" stroke-linecap="round"/>
+  <path d="M585 132A18 18 0 0 1 585 168" stroke="url(#pemPreviewInk)" stroke-width="4" stroke-linecap="round" opacity=".65"/>
+</svg>

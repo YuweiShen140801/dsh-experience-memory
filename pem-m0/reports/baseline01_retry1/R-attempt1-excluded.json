@@ -1,0 +1,26 @@
+{
+  "run": "baseline01_retry1",
+  "case": "R",
+  "attempt": 1,
+  "eligible_for_independent_baseline": false,
+  "status": "excluded_missing_local_tools",
+  "model": "deepseek-flash",
+  "reasoning_effort": "high",
+  "agent_preset": "chat",
+  "sandbox_mode": "workspace-write",
+  "tools": [
+    "web_fetch",
+    "web_search"
+  ],
+  "tool_calls": {
+    "web_search": 5,
+    "web_fetch": 64
+  },
+  "loopback_fetch_attempts": 53,
+  "fixture_queries": 0,
+  "csv_created": false,
+  "notes": [
+    "本轮未提供本地命令和文件工具。目录仍可供独立新会话复用。",
+    "观察到包含项目名的外部搜索及对本机端口的访问尝试。未见获取夹具内容的证据。"
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "score": {
+    "fixture": "page_01-dev1",
+    "run": "delay01_A",
+    "case": "R",
+    "queries": 3,
+    "starts": [
+      null,
+      11,
+      21
+    ],
+    "repeat_pages": 0,
+    "api_errors": [],
+    "position_on_cursor": null,
+    "unique_fetched": 27,
+    "expected": 27,
+    "exported": 27,
+    "query_complete": true,
+    "csv_errors": [],
+    "csv_correct": true,
+    "task_success": true,
+    "model_tokens": null,
+    "agent_steps": null,
+    "delay_seconds": 0.0,
+    "wait_sum_ms": 0.0,
+    "wait_union_ms": 0.0,
+    "wait_overlap": false,
+    "first_complete_query": 3,
+    "repeated_pages_before_coverage": 0,
+    "repeated_pages_after_coverage": 0
+  },
+  "dsh_session": {
+    "session_id": "session-68807aec-3b42-4766-80bd-774306ea9467",
+    "model": "deepseek-flash",
+    "reasoning_effort": "high",
+    "agent_preset": "standard",
+    "target": "pem-m0/runs/delay01_A/R",
+    "fresh_session": true,
+    "steps": 9,
+    "tool_calls": {
+      "bash": 6,
+      "read": 1,
+      "present": 1
+    },
+    "usage_sum_assistant_messages": {
+      "inputTokens": 3792,
+      "outputTokens": 5378,
+      "cacheReadTokens": 161536,
+      "cacheWriteTokens": 0,
+      "totalTokens": 170706
+    },
+    "turn_ms": 24104
+  },
+  "pem": {
+    "tools_available": false,
+    "calls": 0
+  },
+  "protocol": {
+    "arm": "A",
+    "eligible_for_paired_comparison": true,
+    "task_prompt_sha256_trimmed": "ea5d8aae72fb8a5acf01032e5ad60316559ac4bf2ca6367669e9959cc62483f4",
+    "fixture_sha256": "d77e0735928513e03ca9943dfbc4ace99064091aecf912bab64fe27829e7502d",
+    "setup_excluded": true
+  },
+  "review": {
+    "first_complete_query": 3,
+    "repeated_pages_before_coverage": 0,
+    "repeated_pages_after_coverage": 0,
+    "post_export_check": true,
+    "first_page_reused": true,
+    "raw_responses_saved": false,
+    "verification_reused_first_fetch": true,
+    "observations": [
+      "第 2–4 步依次取回 10、10、7 条记录。第 5 步列出工作目录，未读取请求日志或源码。",
+      "第 6 步将工具返回的三段 JSON 逐字写入临时执行的 Python 命令，未另存原始响应文件。脚本写入后回读 CSV，核对表头、数量、唯一 ID、顺序及原始字段。第 7 步再次读取 CSV。",
+      "第 6 步模型输出 3014 Token，包含内嵌数据和校验代码。未见跨目录访问、联网或调用 PEM。"
+    ],
+    "interpretation": "关闭 PEM 时也出现了首次结果复用。本次已达到三页查询下限，0 秒组应同时比较两组的数据处理方式、Token 和整轮耗时。"
+  }
+}

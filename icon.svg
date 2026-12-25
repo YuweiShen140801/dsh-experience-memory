@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">
+  <defs>
+    <linearGradient id="pemIconGradient" x1="27" y1="7" x2="10" y2="29" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#67C7FE"/>
+      <stop offset="1" stop-color="#4A65E8"/>
+    </linearGradient>
+  </defs>
+  <path d="M27.5 18A9.5 9.5 0 1 1 18 8.5" stroke="url(#pemIconGradient)" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M18 5.9L21.2 8.5L18 11.1" stroke="url(#pemIconGradient)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M13.2 22.8H16.3V19.7H19.4V16.6H22.6" stroke="url(#pemIconGradient)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

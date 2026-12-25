@@ -68,7 +68,7 @@ def validate(response, job):
     return rows
 
 
-def submit(folder, job, env, validator=validate):
+def submit(folder, job, env, validator=validate, *, stop_on_invalid=False):
     work = folder / "workspace"
     work.mkdir(parents=True)
     start = time.monotonic()
@@ -86,6 +86,8 @@ def submit(folder, job, env, validator=validate):
             rows = validator(response, job)
         except (ValueError, KeyError, TypeError, AttributeError) as exc:
             meta.update(status="invalid", error=pilot.failure_reason(exc))
+            if stop_on_invalid:
+                raise SystemExit("输出校验失败，已停止。请保留结果，无需重试。") from exc
             print("输出校验失败，保留原始响应，继续下一组。")
             return
         dump(folder / "reviews.json", rows)

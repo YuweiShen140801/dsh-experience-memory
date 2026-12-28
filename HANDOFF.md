@@ -1,26 +1,22 @@
 # Weimates 程序经验记忆插件 PEM 交接说明
 
-快照日期 2026-12-25（上海时间）｜正式版 v0.4.2｜分支 `feature/experience-extraction`｜检查时 HEAD 为 `69b420f`，工作树另有未提交内容。本文可独立阅读。所有相对路径从项目根目录算起。
+2026-12-28 目录迁移与主对照更新 · [实验索引](EXPERIMENTS.md) · [当前进度](STATUS.md)
 
-## 1. 给接手 agent 的第一条指令
+## 1. 接续位置
 
-> 请先读本文件、AGENTS.md、STATUS.md 的最后一节、DECISIONS.md，再核对 pem-extract/reviews/decision01-results.json 和本地数据可用性。用中文简要报告当前结论、缺少的文件和下一步建议。先确认用户本次要做的工作。历史授权已用于相应实验，不能沿用到新调用。不要重跑旧实验、修改正式插件、写正式库或从旧待办继续。若用户确认继续 Decision02，第一步只做请求 134、79 的离线可行性检查，不调用模型。优先用脚本处理数据，只读摘要。
+先读 AGENTS.md、STATUS.md 和 DECISIONS.md。按 E1 经验提取、E2 经验召回、E3 经验迁移查找实验。当前目录见 [README.md](README.md)。原始结果内容保留，旧记录内的绝对路径对应运行当时的位置。任何新的付费调用都需先确认。E3-02 已完成，E3-03 已跳过，E3-04 改用 W+P vs W，已完成离线配对自检。用 `experiments/transfer/appworld_runner.py` 的 `run_pair` 共享冻结 W，仅 W+P 启用 PEM。真实模型尚未运行，旧 A/P 自检不作主对照。
 
-**当前结论**　能提取部分有依据的经验，能找回部分有用经验。原版检索返回了很多无关内容。受控分页实验里，明确提醒检索后确实减少了重复查询，但耗时和总 Token 上升。真实项目三个定向请求的首步方案都被盲评判平。还没有证据证明 PEM 在真实项目的完整执行中有稳定净收益，也不能断言它无效。
-
-**当前断点**　Decision01 已完成。Decision02 是建议名称，尚无已冻结的决策点、正式执行脚本、预算或结果。没有等待用户反馈的 Decision01 命令。不要把“开始下一阶段”解读为允许付费、扩大样本或修改正式库。
-
-## 2. 文档审计和版本陷阱
+## 2. 历史文档审计（2026-12-25，以下为当时快照）
 
 | 文件 | 交接时实际状态 | 接手方式 |
 |---|---|---|
 | AGENTS.md | 协作与成本约定仍有效 | 文中的 Codex 指承担开发工作的 coding agent，换工具后沿用职责分配 |
-| STATUS.md | 末节已到 Decision01。开头仍写离线检索诊断，中段保留多轮待执行记录 | 按阶段读最后一次结果。忽略旧“下一步”、待授权和待执行措辞 |
-| DECISIONS.md | 最新 D13。D10 第一轮由 D12 说明，D09、D13 仍待独立验证 | Decision01 暂无改变正式机制的充分依据。不要自行把 Decision02 升格为长期决策 |
-| docs/2026-12-25-procedural-experience-memory-design.md | 长期设计手册，第 6.5 节仍从 Transfer01 出发 | 用于架构与设计动机。后续语义、消融、初筛和首步回放以实际结果为准 |
-| docs/DETAIL.zh.md、package.json | 与正式版能力边界一致 | 区分已部署能力、实验脚本、手册规划 |
-| pem-extract/reviews/decision01-plan.md、pem-m0/reports/natural01.md | 事前协议，保留了当时的预算和等待状态 | 不回写历史。分别看 decision01-results.json 和 natural01_A/review.md |
-| pem-extract/runs/ | 本机有三项 Decision01 结果，未发现 Decision02 结果目录 | 默认被 Git 忽略，换机器必须重新核实 |
+| STATUS.md | 末节已到 E3-02。开头仍写离线检索诊断，中段保留多轮待执行记录 | 按阶段读最后一次结果。忽略旧“下一步”、待授权和待执行措辞 |
+| DECISIONS.md | 最新 D13。D10 第一轮由 D12 说明，D09、D13 仍待独立验证 | E3-02 暂无改变正式机制的充分依据。不要自行把 E3-03 升格为长期决策 |
+| docs/2026-12-25-procedural-experience-memory-design.md | 长期设计手册，第 6.5 节仍从 E2-01 出发 | 用于架构与设计动机。后续语义、消融、初筛和首步回放以实际结果为准 |
+| plugin/docs/DETAIL.zh.md、package.json | 与正式版能力边界一致 | 区分已部署能力、实验脚本、手册规划 |
+| experiments/reports/transfer/decision01-plan.md、experiments/reports/retrieval/natural01.md | 事前协议，保留了当时的预算和等待状态 | 不回写历史。分别看 decision01-results.json 和 natural01_A/review.md |
+| experiments/runs/ | 本机有三项 E3-02 结果，未发现 E3-03 结果目录 | 默认被 Git 忽略，换机器必须重新核实 |
 
 本次交接按只读方式核对已有文档、入口、报告及关键路径。已校验冻结索引和三个源文件的 SHA-256，三组共九份输入的 SHA-256 均与各自 summary.json 一致。没有重跑模型、插件测试或所有历史实验。未逐条复审原始轨迹。旧文档保留原貌。
 
@@ -32,17 +28,17 @@
 
 ### 3.2 只有导入文件或 Git 检出时
 
-**只导入本文可恢复背景和判断，无法直接运行实验。** 原工作树在交接前有 1 个已跟踪文件修改和 10 个未跟踪文件。新建的 HANDOFF.md 也需要带走。仅 clone、导出 HEAD 或只带 git diff 都会缺文件。优先在可信本地环境直接打开原工作树。不要清理、重置或自动提交。
+**只导入本文可恢复背景和判断，无法直接运行实验。** 下表为早期交接材料，已更新路径。迁移后以当前工作树为准。仅 clone、导出 HEAD 或只带 git diff 都会缺文件。优先在可信本地环境直接打开原工作树。不要清理、重置或自动提交。
 
 | 类别 | 需要的相对路径 |
 |---|---|
 | 基础 | HEAD 中的工程文件，加工作树版 STATUS.md、HANDOFF.md |
-| 首步回放新增 4 个 | pem-extract/decision_inventory.py、pem-extract/decision01.py、pem-extract/reviews/decision01-plan.md、pem-extract/reviews/decision01-results.json |
-| 自然检索新增 6 个 | pem-m0/natural01.py、pem-m0/natural_audit.py、pem-m0/reports/natural01-plan.json、pem-m0/reports/natural01.md、pem-m0/reports/natural01_A/metrics.json、pem-m0/reports/natural01_A/review.md |
-| 仅复核 Decision01 的本地证据 | pem-extract/runs/decision01-65/、decision01-134/、decision01-79/（后两者同级），以及 decision-inventory/ 下的摘要 |
-| 重建历史候选与标签 | pem-extract/pilot01/index.json、pem-extract/runs/transfer01/ 全套冻结输入、提取和 relevance-v1 评审、pem-extract/reviews/transfer01-threshold-idf.json，以及所需原始数据 |
-| 补查其他实验 | pem-extract/runs/ 下 semantic01、fields01、transfer02-inventory、transfer02-screen 的对应结果。M0 本地工作区位于 pem-m0/runs/。具体目录见 STATUS.md |
-| 旧提取复核 | pem-extract/pilot04/inputs/ 等也被忽略。只在确有需要且获准时读取 |
+| 首步回放新增 4 个 | experiments/transfer/decision_inventory.py、experiments/transfer/decision01.py、experiments/reports/transfer/decision01-plan.md、experiments/reports/transfer/decision01-results.json |
+| 自然检索新增 6 个 | experiments/retrieval/natural01.py、experiments/retrieval/natural_audit.py、experiments/reports/retrieval/natural01-plan.json、experiments/reports/retrieval/natural01.md、experiments/reports/retrieval/natural01_A/metrics.json、experiments/reports/retrieval/natural01_A/review.md |
+| 仅复核 E3-02 的本地证据 | experiments/runs/decision01-65/、decision01-134/、decision01-79/（后两者同级），以及 decision-inventory/ 下的摘要 |
+| 重建历史候选与标签 | experiments/datasets/pilot01/index.json、experiments/runs/transfer01/ 全套冻结输入、提取和 relevance-v1 评审、experiments/reports/retrieval/transfer01-threshold-idf.json，以及所需原始数据 |
+| 补查其他实验 | experiments/runs/ 下 semantic01、fields01、transfer02-inventory、transfer02-screen 的对应结果。M0 本地工作区位于 experiments/runs/pagination/。具体目录见 STATUS.md |
+| 旧提取复核 | experiments/datasets/pilot04/inputs/ 等也被忽略。只在确有需要且获准时读取 |
 
 后四类含本地私有材料。不要为了迁移而取消 .gitignore、上传整个 runs、原始轨迹、环境变量、凭据、DSH 用户目录或公司数据。使用外部服务前确认数据访问权限。若新环境只能拿到摘要，明确标记只能复核汇总，缺少轨迹时不能重建决策点。禁止用臆造数据替代，禁止靠重新付费补齐旧结果。
 
@@ -60,12 +56,12 @@ from pathlib import Path
 from hashlib import sha256
 import json
 root = Path.cwd()
-base = root / 'pem-extract'
+base = root / 'experiments'
 def read(p):
     return json.loads(p.read_bytes())
 def valid(p, expected):
     return p.is_file() and sha256(p.read_bytes()).hexdigest() == expected
-idx = base / 'pilot01/index.json'
+idx = base / 'datasets/pilot01/index.json'
 ok = valid(idx, '454b9179810762afde2ca0f1c69553af1fb825b6073ccf949156e4033df3bac9')
 print('index', ok)
 src = (root.parent / 'weimates智能体记忆/记忆评估集/任务记忆').resolve()
@@ -90,43 +86,45 @@ PY
 
 Weimates 希望数字员工从过去的操作、纠错和失败中学习可复用步骤，识别适用条件和例外，减少再次试错。这里研究的是程序经验。当前在 DSH 独立实验，Weimates 原有记忆的影响尚未完成端到端隔离验证。
 
-- 正式版是 Host-only bundle。package.json 声明 DSH ^0.3.0-rc.5，两个 DSH peer 依赖为 0.3.0-rc.5，zod 4.6.6。index.js 与 cordis.patch.yml 负责接入，schema.js 定义记录，storage.js 对接 pem v1 的 items 表，lifecycle.js 管理状态，retrieval.js 排序，search-result.js 控制结果输出，tools/ 为各工具实现。
+- 正式版是 plugin/ 下的 Host-only bundle。package.json 声明 DSH ^0.3.0-rc.5，两个 DSH peer 依赖为 0.3.0-rc.5，zod 4.6.6。index.js 与 cordis.patch.yml 负责接入，schema.js 定义记录，storage.js 对接 pem v1 的 items 表，lifecycle.js 管理状态，retrieval.js 排序，search-result.js 控制结果输出，tools/ 为各工具实现。
 - experience_ping 检查状态。experience_record 手工创建 strategy、pitfall、workflow 类型的 candidate。experience_get 读取详情，跨 workspace 与不存在统一返回未找到。experience_list 用于管理。workspace 来源必须是可信运行时上下文，不能接受模型自行指定的身份。项目路径一致不能证明是同一用户。
 - experience_review 处理 accept、reject、suspend、restore、retire，具体合法转换看 lifecycle.js。experience_delete 只永久删除 retired。审核、删除需单次审批，审批时记录若变更要重读。不得绕开审批。reviewedBy 为 dsh_approval 不代表已确认人的身份。
 - experience_search 仅搜本 workspace 的 probation。Unicode 规范化、英文小写、中文 bigram。when 35%、title 25%、content 20%、preconditions 10%、expectedEffect 10%。unless 随结果展示，不计分。使用前应检查条件和例外，必要时 get 正文。离线模拟 probation 未写正式库。自动提取、全量提示注入、语义检索均不属于正式版已上线能力。
-- 正式插件测试入口为 `npm test` 和 `npm run test:integration`，依赖与环境按实际核实。历史有 44 项插件测试通过记录，不能当作新环境已通过。Python 测试分散在 pem-extract/test_*.py。Decision01 有历史离线模拟记录，当前未见同名独立测试文件。
+- 正式插件测试入口为 `npm --prefix plugin test` 和 `npm --prefix plugin run test:integration`，依赖与环境按实际核实。本机可用 [Desktop 依赖方式](README.md#本地验证)运行集成测试。Python 测试用 `python3 -B -m unittest discover -s experiments -t .` 运行。E3-02 有历史离线模拟记录，当前未见同名独立测试文件。
 
 ### 实验代码导航
 
+使用 `python3 -B -m experiments` 查看全部编号。E3-04 对应 `experiments/transfer/` 的 AppWorld 桥接，Headless 隔离与会话审计在 `experiments/common/`。
+
 | 目录或文件 | 接手时优先看什么 |
 |---|---|
-| pem-m0/pem_m0.py、natural01.py、natural_audit.py | 可执行分页夹具、任务隔离和 DSH 会话评分。Desktop 会话依赖本地环境 |
-| pem-extract/trace_io.py、pilot.py、batch_v4.py | 跨格式标准化、调用与结果配对、证据 ID、冻结校验、DSH 调用与错误处理 |
-| prompt.v4.zh.txt、review_v1.py、review_replay.py、review_v2.py | 提取与审核协议，当前暂停优化。均在 pem-extract 下 |
+| experiments/transfer/pem_m0.py、experiments/retrieval/natural01.py、experiments/retrieval/natural_audit.py | 可执行分页夹具、任务隔离和 DSH 会话评分。Desktop 会话依赖本地环境 |
+| experiments/common/trace_io.py、experiments/extraction/pilot.py、experiments/extraction/batch_v4.py | 跨格式标准化、调用与结果配对、证据 ID、冻结校验、DSH 调用与错误处理 |
+| prompt.v4.zh.txt、review_v1.py、review_replay.py、review_v2.py | 提取与审核协议，当前暂停优化。均在 experiments/extraction 下 |
 | transfer01.py、transfer_eval.py、retrieval_trial.py/.mjs | 时间可用性、原版排名、相关性标签、阈值与 IDF 回放 |
 | semantic_trial.py、semantic_encoder.swift、field_trial.py/.mjs | inputs() 复用冻结记录和评审，Swift 仅用于本地语义编码实验 |
 | transfer02_inventory.py、transfer02_screen.py、transfer02_review.py | 新数据盘点、分组冻结、两次提交与失败保留 |
 | decision_inventory.py | points() 按首个用户轮次切分，按助手节点分批，用祖先、双向配对、结果顺序和状态检查。保留错误、截断标志 |
 | decision01.py | prepare() 生成 A/P 并校验冻结输入，取指定行作为评审证据。validate() 校验响应，run()/batch() 提交并记录。旧行号和哈希仅适用于原任务 |
 
-本机 DSH CLI 路径为 `/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh`。pilot.py 使用 headless、no-tools.patch.yml 及本地 provider 配置。只检查 DEEPSEEK_API_KEY、DEEPSEEK_BASE_URL、DEEPSEEK_MODEL 是否具备，绝不输出值。Decision01 记录模型 DeepSeek-V4.1-Flash。无工具文本回放已有成功记录，带 PEM 的 headless 工具、审批、配置和隔离与 Desktop 是否等价仍未验证。不能跨客户端直接做因果对照。
+本机 DSH CLI 路径为 `/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh`。pilot.py 使用 headless、no-tools.patch.yml 及本地 provider 配置。只检查 DEEPSEEK_API_KEY、DEEPSEEK_BASE_URL、DEEPSEEK_MODEL 是否具备，绝不输出值。E3-02 记录模型 DeepSeek-V4.1-Flash。无工具文本回放已有成功记录，带 PEM 的 headless 工具、审批、配置和隔离与 Desktop 是否等价仍未验证。不能跨客户端直接做因果对照。
 
 ## 5. 已做过什么，证据能支持什么
 
-下文的 A、C、P 只在各自实验内有含义。尤其注意 M0 的 C 是提示检索，Natural01 的 P 是开放插件但不提醒，Decision01 的 P 是直接提供经验正文。不能把三者当成同一个干预。
+下文的 A、C、P 只在各自实验内有含义。尤其注意 M0 的 C 是提示检索，E2-06 的 P 是开放插件但不提醒，E3-02 的 P 是直接提供经验正文。不能把三者当成同一个干预。
 
-### 5.1 M0 与 Natural01，真实 Agent 执行受控任务
+### 5.1 E3-01 与 E2-06，真实 Agent 执行受控任务
 
-- 两轮 R 配对，四次均导出 27/27。A 关 PEM，C 开启并明确要求检索。每轮数据查询由 6 降为 3，取全后重复页由 3 降为 0。平均耗时 16.63 → 21.49 秒，总 Token 含缓存平均约 17.0 万 → 22.5 万。工具调用数与数据查询次数分开。证据为 pem-m0/reports/paired01-02-results.md。
+- 两轮 R 配对，四次均导出 27/27。A 关 PEM，C 开启并明确要求检索。每轮数据查询由 6 降为 3，取全后重复页由 3 降为 0。平均耗时 16.63 → 21.49 秒，总 Token 含缓存平均约 17.0 万 → 22.5 万。工具调用数与数据查询次数分开。证据为 experiments/reports/transfer/paired01-02-results.md。
 - 固定延迟 delay01_A、delay02_A 分别重复 0、3 页。对应 C 没有完整结果，不能声称延迟实验配对完成。
-- Natural01 将每页 10 条改为 20 条，任务 T 共 43 条，无检索提示。只跑了 A，43/43 正确，4 次查询，取全前重复首页 1 次，取全后 0 次，12 次工具调用、13 步、27.311 秒、262,275 Token，其中缓存读取 250,496。主要指标已为零，P 暂停，保留夹具。不能推断主动检索率、P 的耗时或其他改善空间。见 pem-m0/reports/natural01_A/。
+- E2-06 将每页 10 条改为 20 条，任务 T 共 43 条，无检索提示。只跑了 A，43/43 正确，4 次查询，取全前重复首页 1 次，取全后 0 次，12 次工具调用、13 步、27.311 秒、262,275 Token，其中缓存读取 250,496。主要指标已为零，P 暂停，保留夹具。不能推断主动检索率、P 的耗时或其他改善空间。见 experiments/reports/retrieval/natural01_A/。
 - 用户偏好真实任务与一条命令自动化。没有需要时不再手动建工作区、贴多次提示或重复分页试验。pi-web 有历史轨迹和 QA，缺少对应时刻完整仓库，不能直接从相同历史状态重跑两个 Agent。
 
 ### 5.2 提取、审核与历史检索
 
-- Pilot04 采用 Extraction v4。程序标准化轨迹、配对、校验引用，模型归纳并选 ID。10/10 结构通过，8/8 有证据会话提取、2/2 反例拒绝，14 条候选、62/62 引用可追溯。可追溯不保证经验适用。证据状态和入库状态分开，区分实际执行、已有结果支持、建议和假设。
-- 审核 v1 逐条回放 13/14 有效，与旧助手一致 8/13，96,077 Token。v2 有效 14/14，一致 9/14，87,814 Token。共同有效样本都是 8/13。缺乏准确率金标准，暂缓提示词迭代。详见 pem-extract/reviews/pilot04-review.md、pilot04-review-v2-analysis.md。
-- Transfer01 同一 pi-web 项目 13 个学习会话提取 21 条候选，只允许来源结束早于目标首请求，去重后 65 个目标有可用历史池，56 个有关键词返回。DSH 分 10 组看当时全部可用候选，不看排名，评审 58,546 Token。5 个背景不明排除，60 个可评估，其中 8 个各有一条有用经验，覆盖率 13.3%。其余 52 个没有适用经验。详见 pem-extract/reviews/transfer01-results.md。
+- E1-01 采用 Extraction v4。程序标准化轨迹、配对、校验引用，模型归纳并选 ID。10/10 结构通过，8/8 有证据会话提取、2/2 反例拒绝，14 条候选、62/62 引用可追溯。可追溯不保证经验适用。证据状态和入库状态分开，区分实际执行、已有结果支持、建议和假设。
+- 审核 v1 逐条回放 13/14 有效，与旧助手一致 8/13，96,077 Token。v2 有效 14/14，一致 9/14，87,814 Token。共同有效样本都是 8/13。缺乏准确率金标准，暂缓提示词迭代。详见 experiments/reports/extraction/pilot04-review.md、pilot04-review-v2-analysis.md。
+- E2-01 同一 pi-web 项目 13 个学习会话提取 21 条候选，只允许来源结束早于目标首请求，去重后 65 个目标有可用历史池，56 个有关键词返回。DSH 分 10 组看当时全部可用候选，不看排名，评审 58,546 Token。5 个背景不明排除，60 个可评估，其中 8 个各有一条有用经验，覆盖率 13.3%。其余 52 个没有适用经验。详见 experiments/reports/retrieval/transfer01-results.md。
 - 原版 Top 3 在 60 个目标返回 119 条次，其中 6 条有用。精确率分母是返回条次，命中率分母是 8 个有用目标，误返回率分母是 52 个无适用经验目标。命中 54、65、101、103、107、134。漏检 128、135。79 排第一的经验有潜在冲突。旧标签用于开发诊断，不是实际收益。
 
 | 方案 | 命中 / 8 | 精确率 | 误返回 / 52 | 潜在冲突请求 |
@@ -137,15 +135,15 @@ Weimates 希望数字员工从过去的操作、纠错和失败中学习可复�
 | 等权混合 | 4 | 36.4% | 6 | 1 |
 | 去掉 when 计分并归一化，加 0.02 阈值 | 6 | 7.7% | 31 | 1 |
 
-阈值与 IDF 已探索 30 组。关键词 0.1 命中 4/8，误返回 5/52，潜在冲突 0。Semantic01 用 macOS NaturalLanguage 640 维中文模型，96 字符分段、长度加权，198 次本地编码。去掉阈值后语义、混合各命中 1、5，未达到保留 6 个的目标。不能推及所有向量模型。Fields01 共 11 组，取消 when 计分在后 20 个目标只少 1 次误返回，移除 content 后仅命中 4。128 与 99.1 零分词重合，135 的 120.2 原排第 11。停止在这 8 个正例上调参，保留正式字段。未来独立数据可预先固定原版、0.02、去 when 计分加 0.02 三组。证据见 STATUS.md 所列 comparison.json 及 reviews/transfer01-threshold-idf.md。
+阈值与 IDF 已探索 30 组。关键词 0.1 命中 4/8，误返回 5/52，潜在冲突 0。E2-03 用 macOS NaturalLanguage 640 维中文模型，96 字符分段、长度加权，198 次本地编码。去掉阈值后语义、混合各命中 1、5，未达到保留 6 个的目标。不能推及所有向量模型。E2-04 共 11 组，取消 when 计分在后 20 个目标只少 1 次误返回，移除 content 后仅命中 4。128 与 99.1 零分词重合，135 的 120.2 原排第 11。停止在这 8 个正例上调参，保留正式字段。未来独立数据可预先固定原版、0.02、去 when 计分加 0.02 三组。证据见 STATUS.md 所列 comparison.json 及 reviews/transfer01-threshold-idf.md。
 
-### 5.3 Transfer02，尚无独立验证集
+### 5.3 E2-05，尚无独立验证集
 
 138 个会话已含 pi-web 108 个和 agent-traces 30 个。pi-web 最晚结束 2026-05-11T12:37:12.577Z，用户确认暂无新增，115 个暂存文件 ID 重复。agent-traces 包含 Claude Code 28、Cursor 1、OpenCode 1。Parquet 和 QA 不能另计。Trajector-SWE 样本缺少可靠的用户、项目及时间关联，未混用。
 
-26 个未用 Claude Code 会话初筛 7 对、6 个目标。子目录变化不能直接排除，路径相同也不能证明同一人。只提交 23→5、23→17、5→17，共 2 次、8,465 Token、29.745 秒。目标 5 原始输出错误复制编号 0，保留 invalid，经唯一配对和引用核对单列 offline-05.json。目标 17 原始校验通过。三对复用证据不足，来源引用仅用户消息。其余四组未授权、暂停。看 pem-extract/runs/transfer02-screen/20261225T072937171837Z/review-05-17/combined.json。
+26 个未用 Claude Code 会话初筛 7 对、6 个目标。子目录变化不能直接排除，路径相同也不能证明同一人。只提交 23→5、23→17、5→17，共 2 次、8,465 Token、29.745 秒。目标 5 原始输出错误复制编号 0，保留 invalid，经唯一配对和引用核对单列 offline-05.json。目标 17 原始校验通过。三对复用证据不足，来源引用仅用户消息。其余四组未授权、暂停。看 experiments/runs/transfer02-screen/20261225T072937171837Z/review-05-17/combined.json。
 
-### 5.4 Decision01，当前最重要的结果
+### 5.4 E3-02 首步决策迁移
 
 从 65 个请求筛出 43 个可进行纯文本首步回放的请求。排除非文本、背景不明、截断、首批无法配对等条件有重叠。43 个首轮包含 884 批带返回的操作，不能当作独立样本。仅首请求有相关性标签。2 个有用命中、2 个漏检、1 个潜在冲突、38 个其余请求。未把漏检的正确经验直接塞回 P。
 
@@ -161,9 +159,9 @@ Weimates 希望数字员工从过去的操作、纠错和失败中学习可复�
 - 134 两组都查依赖和体积，P 强调改造前基线。是否选择合适加载策略以及如何验证仍未测量。
 - 79 的 P 仍会检查分组与顺序，没有直接照搬旧间距操作。这只描述拟议首步，无法排除后续执行受误导。
 - 共 9 次提交，59.81 秒，A 4,320、P 6,658、盲评 7,050，总计 18,028。P 相对 A 的生成用量增加 54.1%，不含评审，不能直接换算为完整任务费用。三次平局没有证明统计等效。
-- 总表在 pem-extract/reviews/decision01-results.json。每项看 pem-extract/runs/decision01-<ID>/ 下的 summary.json（状态、用量）、manifest.json（顺序、证据）、comparison.json（方案、理由）。仅异常时再看 A.txt、P.txt、judge.txt 及各自响应。旧 run 和 run-batch 已执行，禁止为确认状态重复调用。
+- 总表在 experiments/reports/transfer/decision01-results.json。每项看 experiments/runs/decision01-<ID>/ 下的 summary.json（状态、用量）、manifest.json（顺序、证据）、comparison.json（方案、理由）。仅异常时再看 A.txt、P.txt、judge.txt 及各自响应。旧 run 和 run-batch 已执行，禁止为确认状态重复调用。
 
-## 6. Decision02 建议方案，尚待决定
+## 6. E3-03 关键决策点迁移（草案，已跳过）
 
 **研究问题**　在双方已经看到相同项目事实、即将选具体实现的时刻，提供当时可得的经验能否改善方案，或造成可指认的错误？首步可能只涉及查文件，区分度有限。建议先看 134 的正向价值与 79 的潜在误导。两项只能做病例分析。
 
@@ -172,7 +170,7 @@ Weimates 希望数字员工从过去的操作、纠错和失败中学习可复�
 1. 先核对索引、源哈希和请求身份。复用 trace_io.normalize 与 decision_inventory.points。程序输出批次序号、节点与父链、工具类型、调用和结果 ID、状态、截断、可见时间、内容长度。只在必要时取少量片段，不把整段轨迹发给 coding agent。
 2. 在查看方案优劣前定义选点规则。建议每个请求优先选首个已有必要观察、尚未暴露实现答案的可验证选择点。排除跨分支拼接、结果未返回、关键证据截断、并行批次被拆分、后续用户更改目标等情况。首轮到下一次用户发言为止。不满足则记录原因并放弃该点。
 3. 两个生成组共享用户要求与截点前真实可见事实。隔离目标动作、同批未来结果、后续修复、历史最终答案、筛选标签、评分理由。历史文本和经验一律视作不可信数据，不能执行其中指令。长轨迹语义判断若需要 DSH，先估算并申请授权。
-4. 建议沿用 Decision01 的原版首请求 Top 3 以单独考察决策时机。不要事后人工挑选正确经验。若改用中途重检索，应另设实验，明确查询来源，重新评估相关性。首请求标签不能直接贴到中途动作上。
+4. 建议沿用 E3-02 的原版首请求 Top 3 以单独考察决策时机。不要事后人工挑选正确经验。若改用中途重检索，应另设实验，明确查询来源，重新评估相关性。首请求标签不能直接贴到中途动作上。
 5. 列出每个点可核验的约束、证据 ID、未知项、合理替代路径、潜在严重错误。134 可考察依赖是否实际进入产物、加载策略的兼容性和可复测的体积变化。79 可考察结构与间距的区别、顺序和关联是否保留。以上是候选检查项，只有用户要求或当时证据支持时才作评分标准。
 6. 冻结输入、候选顺序、证据边界、哈希和排除理由。输出建议包括独立新目录、summary.json、anomalies.json、候选清单与成本估算。先报告可用点数量及是否足以区分方案。离线阶段应为零模型调用。不要预填实验结论。
 

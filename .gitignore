@@ -13,15 +13,12 @@ __pycache__/
 .pytest_cache/
 
 # Private workspaces, raw datasets, and local backups
-/pem-extract/runs/
-/pem-extract/pilot01/index.json
-/pem-extract/pilot04/inputs/
-/pem-m0/runs/
-/pem-exec/runs/
-/pem-exec/.venv/
-/pem-exec/appworld-data/
-/pem-m0/*-local-snapshot.zip
-/pem-m0/pem-*.patch
+/experiments/runs/*
+!/experiments/runs/.gitkeep
+/experiments/datasets/pilot01/index.json
+/experiments/datasets/pilot04/inputs/
+/experiments/datasets/appworld-data/
+/experiments/backups/
 /pi-web/
 /agent-traces/
 *.bundle

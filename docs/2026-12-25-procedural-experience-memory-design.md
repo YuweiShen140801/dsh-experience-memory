@@ -144,9 +144,9 @@ PEM 是对外部记忆的读写与更新。第一版不训练模型参数，不�
 | W+P 实验组 | 与 W 逐字相同的上下文 | AppWorld 和原版 PEM，由 Agent 自主决定是否检索 |
 
 1. 从同一用户、同一项目较早的学习记录 L 生成 W 快照和 PEM 条目。保留 W 原本就有的操作经验。排除目标任务、近重复任务、测试答案与未来记录。先冻结输入和来源，再执行测试。
-2. DSH 以任务前缀回放脱敏后的 Weimates 可见文本（如 PROFILE.md、MEMORY.md 经筛选后的内容）。两组共用这段文本，不提示检索，不直接提供 PEM 正文。此方式只验证固定上下文下的增量，未接入在线 Dream、动态记忆更新或完整 Weimates 运行时。
+2. [W v1](../README.md#w-v1-的输入与边界) 用 Weimates 原始函数按任务指令筛选脱敏快照并应用预算，再经独立插件注入 DSH 系统上下文。两组共用这段文本，不提示检索，不直接提供 PEM 正文。此方式只验证固定上下文下的增量，未接入在线 Dream、动态记忆更新或完整 Weimates 运行时。
 3. 每题使用相同模型、输入、交互上限、超时及初始任务数据。两组分别新建 DSH_HOME、工作区、会话和 AppWorld 输出。探针之间不写回学习快照。只在 W+P 的隔离库预置经验，未检索也计入该组。
-4. [配对脚本](../experiments/transfer/appworld_runner.py) 的 `run_pair` 接收目标 `task_id`、学习来源 `source_id`、已冻结的 `w_context` 和 `experiences`，按 W、W+P 顺序运行。来源与时间边界需在制备快照时核实。每次在 `experiments/runs/appworld/aw-pair-*/` 保存输入、分组记录及 `comparison.json`，异常写入 `anomalies.json`，不自动重试。
+4. [配对脚本](../experiments/transfer/appworld_runner.py) 的 `run_pair` 接收目标 `task_id`、学习来源 `source_id`、已冻结的 `w_snapshot` 和 `experiences`，按 W、W+P 顺序运行。来源与时间边界需在制备快照时核实。每次在 `experiments/runs/appworld/aw-pair-*/` 保存输入、分组记录及 `comparison.json`，异常写入 `anomalies.json`，不自动重试。
 5. 原 A/P 可用于无 Weimates 记忆的诊断。提示检索、直接提供经验和原轨迹召回只在需要定位原因时另测。旧实验沿用当时定义，不能并入主对照。
 
 ### 2.4 指标与判定

@@ -15,7 +15,7 @@
 | E3-01 | 分页任务近迁移 | M0、page_01、paired01、paired02、delay | [pem_m0.py](experiments/transfer/pem_m0.py) | [基线](experiments/reports/transfer/page_01-baseline.md) [配对](experiments/reports/transfer/page_01-paired.md) [首轮](experiments/reports/transfer/paired01-results.md) [两轮](experiments/reports/transfer/paired01-02-results.md) [延迟](experiments/reports/transfer/page_01-delay.md) |
 | E3-02 | 首步决策迁移 | Decision01 | [decision_inventory.py](experiments/transfer/decision_inventory.py) [decision01.py](experiments/transfer/decision01.py) | [方案](experiments/reports/transfer/decision01-plan.md) [结果](experiments/reports/transfer/decision01-results.json) |
 | E3-03 | 关键决策点迁移 | Decision02 | — | [草案，已跳过](docs/2026-12-25-procedural-experience-memory-design.md#27-e3-03-关键决策点迁移) |
-| E3-04 | AppWorld 完整任务迁移 | AppWorld、Phase 0 | [appworld_runner.py](experiments/transfer/appworld_runner.py) [verify_phase0.py](experiments/transfer/verify_phase0.py) [verify_appworld_bridge.py](experiments/transfer/verify_appworld_bridge.py) | [隔离自检](experiments/reports/transfer/phase0-summary.json) [历史 A/P 自检](experiments/reports/transfer/appworld-bridge-summary.json) [W+P vs W 自检](experiments/reports/transfer/appworld-w-pair-check.json) |
+| E3-04 | AppWorld 完整任务迁移 | AppWorld、Phase 0 | [appworld_runner.py](experiments/transfer/appworld_runner.py) [verify_phase0.py](experiments/transfer/verify_phase0.py) [verify_appworld_bridge.py](experiments/transfer/verify_appworld_bridge.py) | [隔离自检](experiments/reports/transfer/phase0-summary.json) [历史 A/P 自检](experiments/reports/transfer/appworld-bridge-summary.json) [前缀自检](experiments/reports/transfer/appworld-w-pair-check.json) [W v1 插件自检](experiments/reports/transfer/appworld-w-plugin-v1.json) |
 
 ## 三个方向分别回答什么
 

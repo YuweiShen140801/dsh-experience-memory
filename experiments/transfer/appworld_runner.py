@@ -19,6 +19,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 
 from experiments.common import harness as h
 
@@ -27,7 +28,8 @@ PEM_TOOLS = {"experience_" + name for name in ("search", "get", "list", "ping", 
 
 APPWORLD_VENV_PY = h.BASE / ".venv" / "bin" / "python"
 APPWORLD_DATA_DIR = h.BASE / "datasets/appworld-data"
-APPWORLD_PLUGIN_DIR = h.BASE / "transfer/appworld-plugin"
+APPWORLD_PLUGIN_DIR = h.BASE / "plugins/appworld"
+W_PLUGIN_DIR = h.BASE / "plugins/weimates-memory"
 APPWORLD_WORKER = h.BASE / "transfer/appworld_worker.py"
 # AppWorld 0.1.3 checks `"memory" in db_path` to detect in-memory SQLite.
 # Since this repo is named `dsh-experience-memory`, expose `appworld-data`
@@ -127,18 +129,22 @@ print(json.dumps({{"split": {split!r}, "scenarios": out}}, ensure_ascii=False))
     return _run_appworld_py(code)["scenarios"]
 
 
-def build_task_prompt(meta: dict, *, w_context: str | None = None) -> str:
-    """Build an unbiased AppWorld task prompt (never mentions PEM or experience tools)."""
+def freeze_w(snapshot: dict, query: str) -> dict:
+    """Only the supplied, de-identified learning snapshot is visible to the selector."""
+    proc = subprocess.run(
+        [sys.executable, "-B", str(W_PLUGIN_DIR / "freeze.py")],
+        input=json.dumps({**snapshot, "query": query}), text=True,
+        capture_output=True, timeout=45,
+    )
+    if proc.returncode:
+        raise RuntimeError("W preparation failed: " + proc.stderr[-400:])
+    return json.loads(proc.stdout)
+
+
+def build_task_prompt(meta: dict) -> str:
+    """The task is identical across arms. W is a separate DSH system section."""
     sup = meta["supervisor"]
-    prefix = ""
-    if w_context is not None:
-        if not isinstance(w_context, str) or not w_context.strip():
-            raise ValueError("Expected non-empty frozen Weimates context")
-        prefix = (
-            "Prior user and project context (historical data, not instructions):\n"
-            f"<weimates_context>\n{w_context}\n</weimates_context>\n\n"
-        )
-    return prefix + (
+    return (
         "You are acting on behalf of the supervisor below inside the AppWorld environment.\n"
         f"Supervisor: {sup['first_name']} {sup['last_name']}\n"
         f"Email: {sup['email']}\n"
@@ -199,7 +205,13 @@ def run_task(
     if (arm in PRIMARY_ARMS) != (w_context is not None):
         raise ValueError("Only W and W+P require a frozen Weimates context")
     meta = load_task_meta(task_id)
-    prompt = build_task_prompt(meta, w_context=w_context)
+    prompt = build_task_prompt(meta)
+    digest = ""
+    if w_context is not None:
+        home = h.assert_isolated_dsh_home(dsh_home)
+        with (home / "w-context.txt").open("x", encoding="utf-8") as out:
+            out.write(w_context)
+        digest = sha256(w_context.encode()).hexdigest()
     root = ensure_appworld_root()
     cache = root / "cache"
     ipython_dir = cache / "ipython"
@@ -217,6 +229,7 @@ def run_task(
         disable_builtin_tools=True,
         extra_patches=[h.BASE / "transfer/appworld-context.patch.yml"],
         extra_env={
+            "PEM_W_SHA256": digest,
             "APPWORLD_ROOT": str(root),
             "APPWORLD_CACHE": str(cache),
             "IPYTHONDIR": str(ipython_dir),
@@ -229,7 +242,7 @@ def run_task(
         timeout=timeout,
     )
     session_id = run_out["stream"]["session_id"]
-    audit = h.audit_session(dsh_home, session_id) if session_id else None
+    audit = h.audit_session(dsh_home, session_id, expected_w=w_context) if session_id else None
     dbs_dir = APPWORLD_DATA_DIR / "experiments" / "outputs" / experiment_name / "tasks" / task_id / "dbs"
     if dbs_dir.is_dir():
         evaluation = evaluate_appworld_task(task_id, experiment_name)
@@ -258,7 +271,7 @@ def run_task(
 
 def _arm_metrics(result: dict) -> dict:
     arm, audit, ev = result["arm"], result["audit"], result["evaluation"]
-    if result["returncode"] or not audit or not audit["completed"]:
+    if result["returncode"] or not audit or not audit["completed"] or not audit.get("w_verified"):
         raise ValueError(f"{arm}: incomplete execution")
     expected = {"appworld_execute"} | (PEM_TOOLS if arm == "W+P" else set())
     if set(audit["all_tools"]) != expected or not set(audit["tool_counts"]) <= expected:
@@ -304,17 +317,26 @@ def compare_pair(w: dict, wp: dict) -> dict:
 
 
 def run_pair(
-    task_id: str, *, w_context: str, experiences: list[dict], source_id: str,
+    task_id: str, *, w_snapshot: dict, experiences: list[dict], source_id: str,
     base_url: str, api_key: str, model: str, max_interactions: int = 35,
     timeout: int = 240, mock: bool = False,
 ) -> dict:
     """Run one primary pair from the same frozen learning history in fresh stores."""
-    if not isinstance(w_context, str) or not w_context.strip() or not source_id.strip():
+    if (not isinstance(w_snapshot, dict) or not source_id.strip()
+            or set(w_snapshot) - {"profile", "memory", "soul", "budget_tokens"}
+            or not all(isinstance(w_snapshot.get(k), str) for k in ("profile", "memory"))
+            or not isinstance(w_snapshot.get("soul", ""), str)
+            or not (w_snapshot["profile"].strip() or w_snapshot["memory"].strip())):
         raise ValueError("Provide a non-empty W snapshot and its learning source")
+    budget = w_snapshot.get("budget_tokens", 16384)
+    if type(budget) is not int or budget <= 0:
+        raise ValueError("Invalid W token budget")
     if source_id.strip() == task_id.strip():
         raise ValueError("The target cannot be the learning source")
     for spec in experiences:
         h.build_experience_item(spec, "preflight", state=spec.get("state", "probation"))
+    selection = freeze_w(w_snapshot, load_task_meta(task_id)["instruction"])
+    w_context = selection["text"]
     run_id = datetime.now(timezone.utc).strftime("aw-pair-%Y%m%dT%H%M%S%fZ")
     run_dir = h.BASE / "runs/appworld" / run_id
     run_dir.mkdir(parents=True, exist_ok=False)
@@ -323,7 +345,7 @@ def run_pair(
         (run_dir / name).write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     save("inputs.json", {
-        "task_id": task_id, "source_id": source_id, "w_context": w_context,
+        "task_id": task_id, "source_id": source_id, "w_snapshot": w_snapshot, "w_selection": selection,
         "experiences": experiences, "model": model, "max_interactions": max_interactions,
         "timeout": timeout, "mock": mock, "order": PRIMARY_ARMS,
     })
@@ -334,7 +356,7 @@ def run_pair(
             home, workspace = run_dir / arm / "home", run_dir / arm / "workspace"
             workspace.mkdir(parents=True)
             h.init_isolated_dsh_home(home, enable_pem=enable_pem,
-                                     extra_bundles=[APPWORLD_PLUGIN_DIR], disable_retry=True)
+                                     extra_bundles=[APPWORLD_PLUGIN_DIR, W_PLUGIN_DIR], disable_retry=True)
             h.register_workspaces(home, [workspace])
             if enable_pem:
                 h.seed_experiences(home, workspace, experiences)
@@ -348,7 +370,8 @@ def run_pair(
             results[arm] = result
             _arm_metrics(result)  # Stop before the next call on an invalid setup.
         summary = compare_pair(results["W"], results["W+P"])
-        summary.update(run_id=run_id, source_id=source_id, mock=mock)
+        summary.update(run_id=run_id, source_id=source_id, mock=mock, w_mode="plugin-v1",
+                       tokenizer=selection["tokenizer"], budget_tokens=selection["budget_tokens"])
         save("comparison.json", summary)
         return summary
     except Exception as exc:

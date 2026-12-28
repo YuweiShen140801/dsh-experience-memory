@@ -15,7 +15,7 @@ def result(arm, success):
         "returncode": 0, "elapsed_ms": 200,
         "evaluation": {"success": success, "api_call_count": 3},
         "audit": {
-            "completed": True, "models": ["demo"], "providers": ["local"],
+            "completed": True, "w_verified": True, "models": ["demo"], "providers": ["local"],
             "all_tools": sorted(tools), "tool_counts": {"appworld_execute": 1},
             "usage": {}, "assistant_messages": 2, "steps": 2,
         },
@@ -26,18 +26,30 @@ class PairTests(unittest.TestCase):
     def test_shared_context_no_retrieval_hint(self):
         meta = dict(supervisor=dict(first_name="X", last_name="Y", phone_number="0", email="a@b"),
                     datetime="now", instruction="List songs")
-        context = "PROFILE.md: concise replies"
-        prompt = aw.build_task_prompt(meta, w_context=context)
-        self.assertEqual(prompt.count(context), 1)
-        self.assertTrue(prompt.endswith(aw.build_task_prompt(meta)))
+        prompt = aw.build_task_prompt(meta)
+        self.assertNotIn("weimates_context", prompt)
         self.assertNotIn("experience_", prompt)
         self.assertNotIn("PEM", prompt)
+
+    @unittest.skipUnless((aw.h.REPO_ROOT.parent / "nanobot-http-service").is_dir(), "requires local Weimates")
+    def test_weimates_selection_and_budget(self):
+        snapshot = {"profile": "Concise replies", "memory": (
+            '<!-- mem:id="one" title="Spotify" -->hidden-album-data<!-- /mem -->'
+            '<!-- mem:id="two" title="Calendar" -->hidden-event-data<!-- /mem -->')}
+        hit = aw.freeze_w(snapshot, "Spotify")["text"]
+        self.assertIn("hidden-album-data", hit)
+        self.assertNotIn("hidden-event-data", hit)
+        miss = aw.freeze_w(snapshot, "weather")["text"]
+        self.assertIn("Spotify", miss)
+        self.assertNotIn("hidden-album-data", miss)
+        limited = aw.freeze_w(dict(snapshot, budget_tokens=8), "Spotify")["text"]
+        self.assertNotIn("hidden-album-data", limited)
 
     def test_missing_snapshot_or_target_as_source_stops_before_setup(self):
         with patch.object(aw.h, "init_isolated_dsh_home") as init:
             for context, source in ((" ", "learn"), ("snapshot", "target"), ("snapshot", "")):
                 with self.assertRaises(ValueError):
-                    aw.run_pair("target", source_id=source, w_context=context, experiences=[],
+                    aw.run_pair("target", source_id=source, w_snapshot={"profile": context, "memory": ""}, experiences=[],
                                 base_url="", api_key="", model="test")
             init.assert_not_called()
 
@@ -57,7 +69,7 @@ class PairTests(unittest.TestCase):
 
     def test_rejects_tool_leaks_and_incomplete_runs(self):
         for key, value in (("all_tools", ["appworld_execute", "experience_get"]),
-                           ("completed", False), ("models", ["other"]),
+                           ("completed", False), ("w_verified", False), ("models", ["other"]),
                            ("tool_counts", {"experience_search": 1})):
             w = result("W", False)
             w["audit"][key] = value

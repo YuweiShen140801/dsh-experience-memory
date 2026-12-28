@@ -111,6 +111,7 @@ AppWorld 本地数据共 732 道题，244 个场景。train 90、dev 57、test_n
 - [桥接自检](experiments/reports/transfer/appworld-bridge-summary.json)用预设错解和正确步骤测试本地模拟 API 与官方评分。两组行为均由脚本指定，不计入迁移效果。
 - 2026-12-28 起，W 回放冻结的 Weimates 记忆，W+P 另启 PEM，不提示检索。主指标为配对成功率差（W+P − W），另看改善、退化、模型调用数、Token 与耗时。[实验协议](docs/2026-12-25-procedural-experience-memory-design.md#23-运行顺序与数据隔离)。
 - [W+P vs W 自检](experiments/reports/transfer/appworld-w-pair-check.json)通过。合成 W 快照、进程内模拟响应，验证两组输入相同、工具隔离、检索与官方评分。11 项离线单测通过，0 付费调用。未接入线上 Weimates，预设错解和正解不计收益。
+- 2026-12-28 [W v1 插件自检](experiments/reports/transfer/appworld-w-plugin-v1.json)通过。两组共享同一筛选结果，系统消息各注入一次，只有 W+P 装载 PEM。12 项定向测试通过。进程内模拟响应，0 付费调用。当前使用 Weimates 字符估算回退，未测试在线更新或 Dream。此前的任务前缀自检仅作历史记录。
 - 真实模型对照尚未开始。下一步在冻结选题时核对同源的脱敏 W 快照和 PEM 条目，估算成本后再决定是否执行。dev 内跨应用且难度至少 2 的独立场景共 5 个，未冻结选题。
 
 ## 版本与进度

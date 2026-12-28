@@ -15,7 +15,7 @@ from experiments.common import harness as h
 from experiments.transfer.verify_phase0 import MockOpenAIServer, _check
 
 TASK_ID = "50e1ac9_1"
-W_CONTEXT = "PROFILE.md: Prefer concise replies.\nMEMORY.md: Previously used Spotify in AppWorld."
+W_SNAPSHOT = {"profile": "Prefer concise replies.", "memory": "Previously used Spotify in AppWorld."}
 
 
 def run_bridge_verify() -> dict:
@@ -152,7 +152,7 @@ apis.supervisor.complete_task(answer=answer)
 
         mock.set_scenario(scenario)
         pair = aw.run_pair(
-            TASK_ID, w_context=W_CONTEXT, experiences=experiences, source_id="synthetic-bridge",
+            TASK_ID, w_snapshot=W_SNAPSHOT, experiences=experiences, source_id="synthetic-bridge",
             base_url=base_url, api_key="bridge-mock-key", model="bridge-mock",
             max_interactions=10, mock=True,
         )
@@ -161,6 +161,7 @@ apis.supervisor.complete_task(answer=answer)
 
     run_dir = h.BASE / "runs/appworld" / pair["run_id"]
     prompts = []
+    selected = json.loads((run_dir / "inputs.json").read_text())["w_selection"]["text"]
     for arm in aw.PRIMARY_ARMS:
         _check(requests[arm], f"{arm}: missing requests")
         expected = {"appworld_execute"} | (aw.PEM_TOOLS if arm == "W+P" else set())
@@ -168,7 +169,9 @@ apis.supervisor.complete_task(answer=answer)
             tools = {t["function"]["name"] for t in body["tools"]}
             _check(tools == expected, f"{arm}: unexpected tools on wire")
         user = [m["content"] for m in requests[arm][0]["messages"] if m["role"] == "user"]
-        _check(json.dumps(user).count(json.dumps(W_CONTEXT)[1:-1]) == 1, f"{arm}: missing or duplicate W")
+        system = [m["content"] for m in requests[arm][0]["messages"] if m["role"] == "system"]
+        _check(json.dumps(system).count(json.dumps(selected)[1:-1]) == 1, f"{arm}: missing or duplicate W")
+        _check("<weimates_context>" not in json.dumps(user), "W leaked into user task")
         _check("AGENTS.md" not in json.dumps(user), "Repository instructions leaked")
         prompts.append(user)
         _check(pair["arms"][arm]["model_requests"] == len(requests[arm]), f"{arm}: request count mismatch")

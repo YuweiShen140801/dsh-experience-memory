@@ -543,11 +543,15 @@ def find_session_file(dsh_home: Path, session_id: str) -> Path:
     return matches[0]
 
 
-def audit_session(dsh_home: Path, session_id: str) -> dict:
+def audit_session(dsh_home: Path, session_id: str, *, expected_w: str | None = None) -> dict:
     """Load and audit a persisted DSH v4 session from isolated `dsh_home`."""
     session_file = find_session_file(dsh_home, session_id)
     with _open_zstd_text(session_file) as stream:
         rows = [json.loads(line) for line in stream if line.strip()]
     result = audit_session_rows(rows)
+    if expected_w is not None:
+        system = [part.get("text", "") for row in rows if row.get("type") == "system/message"
+                  for part in row["data"]["message"]["content"]]
+        result["w_verified"] = sum(block.count(expected_w) for block in system) == 1
     result["session_file"] = str(session_file)
     return result

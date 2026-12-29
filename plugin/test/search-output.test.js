@@ -1,16 +1,14 @@
 /**
- * PEM — regression tests for the `experience_search` tool's declared output
- * schema. These validate the actual projected result against the same schema
- * object the tool registers (not a reimplementation of the retrieval logic),
- * so a schema/result mismatch — such as pinning `state` to the wrong value —
- * fails here.
+ * PEM v0.7 — regression tests for `experience_search` output schema contract.
  */
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { searchItems } from '../retrieval.js'
-import { SEARCH_DEFAULT_STATE } from '../lifecycle.js'
+import { EXPERIENCE_ORIGINS, EXPERIENCE_STATES, TRUST_LEVELS } from '../lifecycle.js'
 import { projectResult, SEARCH_RESULT_SCHEMA } from '../search-result.js'
+
+const NOW = Date.parse('2026-06-01T00:00:00.000Z')
 
 function makeItem(overrides = {}) {
   return {
@@ -24,21 +22,18 @@ function makeItem(overrides = {}) {
     content: ['从 start=1 开始请求'],
     expectedEffect: '完整获取全部记录',
     checks: [],
-    state: 'probation',
-    createdAt: '2026-01-01T00:00:00.000Z',
-    updatedAt: '2026-01-01T00:00:00.000Z',
-    createdBy: 'manual',
+    state: 'candidate',
+    trustLevel: 'active',
+    origin: 'tool_method',
+    createdAt: '2026-05-25T00:00:00.000Z',
+    updatedAt: '2026-05-25T00:00:00.000Z',
+    createdBy: 'automatic',
     workspaceId: 'ws-1',
     reviewHistory: [],
     ...overrides,
   }
 }
 
-/**
- * Minimal validator for the value-schema DSL subset used by the search output
- * schema (object/array/scalars + const/enum/additionalProperties). It is the
- * same contract `defineTool` enforces at runtime, without importing dsh-tools.
- */
 function validateValueSchema(schema, value, path = '$') {
   const errors = []
   if (Object.hasOwn(schema, 'const') && value !== schema.const) {
@@ -87,33 +82,25 @@ function validateValueSchema(schema, value, path = '$') {
     case 'number':
       if (typeof value !== 'number' || !Number.isFinite(value)) errors.push(`${path}: expected number, got ${JSON.stringify(value)}`)
       return errors
-    case 'boolean':
-      if (typeof value !== 'boolean') errors.push(`${path}: expected boolean, got ${typeof value}`)
-      return errors
     default:
       return errors
   }
 }
 
-test('search result schema pins state to SEARCH_DEFAULT_STATE (probation)', () => {
-  const state = SEARCH_RESULT_SCHEMA.properties.results.items.properties.state
-  assert.equal(state.type, 'string')
-  assert.equal(state.const, SEARCH_DEFAULT_STATE)
-  assert.equal(state.const, 'probation')
+test('search result schema allows v0.7 states, trustLevel, and origin', () => {
+  const props = SEARCH_RESULT_SCHEMA.properties.results.items.properties
+  assert.deepEqual(props.state.enum, EXPERIENCE_STATES)
+  assert.deepEqual(props.trustLevel.enum, TRUST_LEVELS)
+  assert.deepEqual(props.origin.enum, EXPERIENCE_ORIGINS)
 })
 
-test('experience_search 非空返回结果符合声明的 output.schema', () => {
+test('experience_search 返回结果（含 active candidate 与 legacy probation）均符合 output.schema', () => {
   const items = [
-    makeItem({ itemId: 'a', title: '禅道接口分页查询', when: '调用禅道位置分页接口时' }),
-    makeItem({ itemId: 'b', title: '无关内容', when: '其他场景' }),
+    makeItem({ itemId: 'a', state: 'candidate', trustLevel: 'active', origin: 'tool_method' }),
+    makeItem({ itemId: 'b', state: 'probation', trustLevel: undefined, origin: undefined }),
   ]
-  const { total, results } = searchItems(items, '禅道接口分页查询', {
-    workspaceId: 'ws-1',
-    state: SEARCH_DEFAULT_STATE,
-  })
-  assert.ok(results.length > 0, 'expected a non-empty search result')
-
+  const { total, results } = searchItems(items, '禅道接口分页查询', { workspaceId: 'ws-1', nowMs: NOW })
+  assert.equal(total, 2)
   const value = { count: total, results: results.map(projectResult) }
-  const errors = validateValueSchema(SEARCH_RESULT_SCHEMA, value)
-  assert.deepEqual(errors, [])
+  assert.deepEqual(validateValueSchema(SEARCH_RESULT_SCHEMA, value), [])
 })

@@ -1,44 +1,32 @@
 ![PEM 插件块连接到返回 ping 信号的工具卡片](preview.svg)
 
-## PEM — 流程经验记忆
+## PEM — 流程经验记忆（v0.7.0）
 
-v0.5.0 适配 DSH 0.4.0-rc.1。在已注册的工作区中，直接提交任务即可。经验由 DSH 的 `pem` 存储域（版本 1、表 `items`）管理。无法确定工作区时跳过自主流程。
+v0.7.0 适配 DSH 0.4.0-rc.1，按工作区隔离运行在 `pem` 存储域（版本 1、表 `items`）上。无法解析可信工作区时自动跳过，永不退回全局共享存储。
 
-### 自主触发
+### 免事前审批与自动分级治理
 
-- 提交任务时，插件优先检索同一工作区的观察期经验。若没有合适结果，再考虑有工具证据的自动候选，并标明“未审核，可能错误”。关键词须命中适用条件和至少一个其他字段。最多附加一条，提示 Agent 检查前提、例外和结果。是否采用由 Agent 判断。
-- 执行中按调用 ID 配对工具返回，排除 PEM 自身工具。回合即将结束且有成功工具证据时，默认使用本轮模型额外发起至多一次提取请求。输入包括用户任务和筛选、截短后的工具参数与结果。可能产生费用并增加延迟。敏感文本过滤不能保证移除所有秘密。
-- 只有正常完成且通过结构、证据校验时才保存，最多一条。未审核候选不会自动转为观察期。审核拒绝、暂停或退役后不再参与自动召回。已进入对话的内容不会因此撤回。
+取消上线前逐条人工审批阻塞，改由客观证据来源决定使用资格，并用冲突熔断与时间衰减保护记忆库：
 
-在插件目录的 `cordis.patch.yml` 里，`autoExtract`、`autoRecall`、`allowUnreviewed` 默认均为 true。分别设为 false 可关闭模型提取、关闭自动提示或仅参考已审核的观察期经验。修改后需让 DSH 重新加载配置。处理敏感资料前可关闭提取。
+- `active`（直接进入自动注入与 `experience_search`）：有未截断成功工具证据的方法（`tool_method`）、有未截断失败工具证据的教训（`tool_pitfall`）、同会话用户明确纠错或偏好（`user_feedback`）、手动录入（`manual`）以及历史已复核记录（`reviewed` / `probation`）。
+- `observe`（静默留痕，不自动注入）：纯文本假设（`hypothesis`）、复述已注入经验、或仅引用截断工具输出的记录；14 天无独立证据升级则自动失效。
+- `disabled`（停用）：被新经验 `supersede` 推翻、累计 2 次冲突反馈、连续 60 天未命中/更新，或经 `experience_review` 暂停/退役。
 
-### 工具
+### 提取：分层触发 + 合并演进
 
-- `experience_ping` — 返回插件名称、状态与版本。
-- `experience_record` — 将 `strategy`、`pitfall` 或 `workflow` 经验以未验证的
-  `candidate` 状态写入，范围限定在当前 workspace。
-- `experience_get` — 按 `itemId` 读取一条经验；记录不存在或属于其他
-  workspace 时统一返回 `{"found": false}`。
-- `experience_search` — 在当前 workspace 内对 `probation` 经验按确定性加权
-  关键词匹配排序并返回摘要。
-- `experience_list` — 列出当前 workspace 的经验，可按状态与类型筛选、按更新
-  时间倒序并分页。
-- `experience_review` — 经 DSH 单次审批后推进经验生命周期
-  （可接受、拒绝、暂停、恢复或退役）。
-- `experience_delete` — 经 DSH 单次审批后永久删除 `retired` 经验。
+1. **本地结构门控（零措辞正则）**：先做隐私/凭据检测与工作区/中断隔离，按客观轨迹分为 `tools` / `followup` / `text` 三路。节费模式（`conserve: true`）跳过孤立单次只读查询；优先保留失败与改参重试对及末项实质结果，单条证据截断至 2,400 字符。会话内 12 轮证据哈希去重、6 轮最多 3 次、纯文本 3 轮 1 次。
+2. **语义提取与合并**：附带当前工作区 BM25 粗排 Top-3 相似记录（及当前/上轮召回记录），单次模型调用输出 `skip` / `add` / `merge` / `supersede`，禁止固化单次样例数值、路径或答案。
+3. **程序锁死权限边界**：模型不能自我提权；实际 `trustLevel` 与 `origin` 完全由引用证据的客观属性决定。
 
-每条记录都包含自动生成的 `itemId`、`version: 1`、`state: candidate`、ISO-8601
-时间戳和从调用 Agent 的可信运行时上下文解析出的
-workspace id（绝不来自工具参数）。
+### 检索与利用：BM25 + 轻量精排 + 双时机注入
 
-手动记录的 `createdBy` 为 `manual`。自动记录为 `automatic`，另保留来源会话、回合和证据调用 ID。
+1. **两阶段检索（无手工领域词表）**：先按工作区语料做 BM25 + 字段加权（`when 0.35`、`title 0.25`、`content 0.20`、`preconditions 0.10`、`expectedEffect 0.10`，`unless` 永不正向加分）取出 Top-4；默认 `rerank: 'auto'` 下发一次轻量语义判定（核对 `when` 与 `unless`，超时或失败自动跳过不阻断任务），设为 `off` 则退回确定性词法门槛。
+2. **双时机紧凑注入**：
+   - **任务前（首步 `pre-step`）**：召回方法、偏好、复核与手动经验，最多 1 条；
+   - **工具报错后（非首步 `pre-step`）**：按工具名与报错信息定向召回 `tool_pitfall` / `tool_method`，每轮报错最多补注入 1 条，不重复已注入条目。
+   - 提示以紧凑纯文本注入，标明来源与非权威声明（与当前任务或本地文件冲突时以当前任务为准）。
+3. **结果反馈闭环**：注入自动累计 `stats.hits` / `lastHitAt`；报错提示后同轮若再次触发同类工具报错则累计 `stats.conflicts`，达阈值自动熔断降级为 `disabled`。
 
-`experience_search` 使用加权关键词重叠（when 0.35、title 0.25、content 0.20、preconditions
-0.10、expectedEffect 0.10），并做 Unicode 规范化、英文小写与中文 bigram 切分。
-`unless` 只随结果返回、不参与打分。仅返回观察期经验，使用前请检查
-`when` 与 `unless`，并通过 `experience_get` 读取完整内容。
+### 配置与工具
 
-生命周期状态为 `candidate`、`probation`、`suspended`、`retired`。审核转换
-（accept/reject/suspend/restore/retire）与删除均需 DSH 单次审批。审批服务只返回决定，无法据此确认
-应答者身份，因此新审核记录的 `reviewedBy` 标为 `dsh_approval`。历史记录保持原样。
-如果审批期间记录发生变化，重新读取后再发起审批。删除只清除 PEM 表内的记录。
+在 `cordis.patch.yml` 中默认开启 `autoExtract: true`、`autoRecall: true`、`errorRecall: true`、`rerank: auto`、`conserve: true`。保留全部 7 个工具：`experience_ping`、`experience_record`、`experience_get`、`experience_search`、`experience_list`、`experience_review`（事后暂停/退役/恢复，仍需 DSH 单次审批）、`experience_delete`（删除已退役记录，仍需审批）。

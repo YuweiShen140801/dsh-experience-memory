@@ -1,13 +1,12 @@
 /**
- * PEM — `experience_search` tool: rank stored experiences in the current
- * workspace by weighted keyword match, returning probation summaries (never
+ * PEM — `experience_search` tool: rank eligible active experiences in the
+ * current workspace using BM25 + field weighting, returning summaries (never
  * full content or workspace identity).
  */
 
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { resolveWorkspaceId } from '../storage.js'
 import { searchItems } from '../retrieval.js'
-import { SEARCH_DEFAULT_STATE } from '../lifecycle.js'
 import { EXPERIENCE_KINDS, searchInputSchema } from '../schema.js'
 import { projectResult, SEARCH_RESULT_SCHEMA } from '../search-result.js'
 
@@ -19,10 +18,9 @@ export function defineExperienceSearchTool({ ctx, store }) {
   return defineTool({
     name: 'experience_search',
     description:
-      'Search recorded PEM experiences in the current workspace by deterministic weighted keyword matching and return ranked summaries. '
-      + 'Only probation experiences are searchable; candidates and retired/suspended experiences never appear. '
-      + 'Check each result\'s `when` (applicable) and `unless` (disabling) conditions before relying on it. '
-      + 'Read the full content, preconditions, and checks of a specific match with experience_get.',
+      'Search active PEM experiences in the current workspace using BM25 + field weighting and return ranked summaries. '
+      + 'Shares unified review-free eligibility with automatic recall: active experiences (tool-verified methods, pitfalls, user feedback, manual records, and legacy reviewed records) are searchable, while observe-only and disabled/expired records are excluded. '
+      + 'Check each result\'s `when` (applicable) and `unless` (disabling) conditions before relying on it, and inspect full details with experience_get.',
     parameters: {
       query: {
         type: 'string',
@@ -64,7 +62,6 @@ export function defineExperienceSearchTool({ ctx, store }) {
         kind,
         limit,
         workspaceId: resolved.workspaceId,
-        state: SEARCH_DEFAULT_STATE,
       })
       return { count: total, results: results.map(projectResult) }
     },

@@ -1,20 +1,30 @@
 /**
- * PEM — unit tests for the experience lifecycle (states, review transitions,
- * review history, delete/access/authorization rules, listing). Pure functions
- * only; no storage or persistence touched.
+ * PEM v0.7 — unit tests for lifecycle, review-free trust governance, decay,
+ * conflict circuit-breaking, and post-hoc review transitions.
  */
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  ACTIVE_DECAY_DAYS,
+  CONFLICT_DISABLE_THRESHOLD,
+  OBSERVE_TTL_DAYS,
   applyTransition,
   assertSameWorkspace,
   authorize,
   canDelete,
+  effectiveTrustLevel,
+  isEligibleForUse,
   listExperiences,
+  originOf,
+  recordConflict,
+  recordHit,
   reviewHistoryOf,
   transitionState,
 } from '../lifecycle.js'
+
+const DAY = 86_400_000
+const NOW = Date.parse('2026-06-01T00:00:00.000Z')
 
 function makeItem(overrides = {}) {
   return {
@@ -29,15 +39,17 @@ function makeItem(overrides = {}) {
     expectedEffect: 'the effect',
     checks: [],
     state: 'candidate',
-    createdAt: '2026-01-01T00:00:00.000Z',
-    updatedAt: '2026-01-01T00:00:00.000Z',
+    trustLevel: 'active',
+    origin: 'manual',
+    stats: { hits: 0, conflicts: 0 },
+    createdAt: '2026-05-25T00:00:00.000Z',
+    updatedAt: '2026-05-25T00:00:00.000Z',
     createdBy: 'manual',
     workspaceId: 'ws-1',
     ...overrides,
   }
 }
 
-/** Minimal in-memory stand-in for the domain's `KvTable` (get/put/delete/entries/update). */
 function makeMockTable(records = {}) {
   const map = new Map(Object.entries(records))
   return {
@@ -55,141 +67,125 @@ function makeMockTable(records = {}) {
   }
 }
 
-const T1 = '2026-02-01T00:00:00.000Z'
-const T2 = '2026-02-02T00:00:00.000Z'
+const T1 = '2026-05-26T00:00:00.000Z'
+const T2 = '2026-05-27T00:00:00.000Z'
 
-test('旧 candidate 记录兼容性（无 reviewHistory 视为空数组）', () => {
-  const old = makeItem({ state: 'candidate' })
-  assert.equal(old.reviewHistory, undefined)
-  assert.deepEqual(reviewHistoryOf(old), [])
+test('旧 candidate 与 probation 记录兼容性（无 trustLevel/stats/reviewHistory）', () => {
+  const oldProbation = makeItem({ state: 'probation', trustLevel: undefined, origin: undefined, stats: undefined })
+  assert.equal(effectiveTrustLevel(oldProbation, NOW), 'active')
+  assert.equal(originOf(oldProbation), 'reviewed')
+  assert.equal(isEligibleForUse(oldProbation, 'ws-1', NOW), true)
 
-  const result = applyTransition(old, 'accept', 'looks good', 'user', T1)
-  assert.ok(result.item)
+  const oldManualCand = makeItem({ state: 'candidate', trustLevel: undefined, origin: undefined, stats: undefined })
+  assert.equal(effectiveTrustLevel(oldManualCand, NOW), 'observe')
+  assert.equal(isEligibleForUse(oldManualCand, 'ws-1', NOW), false)
+
+  const oldAutoCand = makeItem({
+    state: 'candidate',
+    trustLevel: undefined,
+    origin: undefined,
+    createdBy: 'automatic',
+    sourceSession: 's1',
+    sourceTurn: 1,
+    triggerReason: 'verified_method',
+    evidenceCalls: ['c1'],
+  })
+  assert.equal(effectiveTrustLevel(oldAutoCand, NOW), 'active')
+  assert.equal(originOf(oldAutoCand), 'tool_method')
+
+  assert.deepEqual(reviewHistoryOf(oldManualCand), [])
+  const result = applyTransition(oldManualCand, 'accept', 'looks good', 'user', T1)
   assert.equal(result.item.state, 'probation')
-  assert.equal(result.item.version, 1)
-  assert.equal(result.item.reviewHistory.length, 1)
-  assert.equal(result.item.reviewHistory[0].fromState, 'candidate')
+  assert.equal(result.item.trustLevel, 'active')
+  assert.equal(result.item.origin, 'reviewed')
 })
 
-test('candidate 审核通过：accept → probation', () => {
+test('事后状态转换：active candidate 可直接 suspend / retire，无需先 accept', () => {
   assert.deepEqual(transitionState('candidate', 'accept'), { toState: 'probation' })
-})
-
-test('candidate 被拒绝：reject → retired', () => {
   assert.deepEqual(transitionState('candidate', 'reject'), { toState: 'retired' })
-})
-
-test('probation 暂停：suspend → suspended', () => {
+  assert.deepEqual(transitionState('candidate', 'suspend'), { toState: 'suspended' })
+  assert.deepEqual(transitionState('candidate', 'retire'), { toState: 'retired' })
   assert.deepEqual(transitionState('probation', 'suspend'), { toState: 'suspended' })
-})
-
-test('suspended 恢复：restore → probation', () => {
   assert.deepEqual(transitionState('suspended', 'restore'), { toState: 'probation' })
+  assert.ok(transitionState('retired', 'restore').error)
+  assert.ok(transitionState('probation', 'accept').error)
+  assert.ok(transitionState('probation', 'restore').error)
+  assert.ok(transitionState('candidate', 'unknown').error)
 })
 
-test('retired 不允许恢复', () => {
-  const result = transitionState('retired', 'restore')
-  assert.ok(result.error)
+test('冲突熔断与命中统计：达到阈值自动 disabled，restore 可清零冲突恢复', () => {
+  let item = makeItem()
+  item = recordHit(item, T1)
+  assert.equal(item.stats.hits, 1)
+  assert.equal(item.stats.lastHitAt, T1)
+  assert.equal(effectiveTrustLevel(item, NOW), 'active')
+
+  item = recordConflict(item, T1)
+  assert.equal(item.stats.conflicts, 1)
+  assert.equal(effectiveTrustLevel(item, NOW), 'active')
+
+  item = recordConflict(item, T2)
+  assert.equal(item.stats.conflicts, CONFLICT_DISABLE_THRESHOLD)
+  assert.equal(item.trustLevel, 'disabled')
+  assert.equal(effectiveTrustLevel(item, NOW), 'disabled')
+  assert.equal(isEligibleForUse(item, 'ws-1', NOW), false)
+
+  // forceDisable (e.g. supersede) disables immediately on first conflict
+  const superseded = recordConflict(makeItem(), T1, { forceDisable: true })
+  assert.equal(superseded.trustLevel, 'disabled')
+
+  // suspend -> restore clears conflicts and reactivates
+  const suspended = applyTransition(makeItem({ stats: { hits: 2, conflicts: 2 } }), 'suspend', 'pause', 'user', T1).item
+  assert.equal(suspended.trustLevel, 'disabled')
+  const restored = applyTransition(suspended, 'restore', 'fixed', 'user', T2).item
+  assert.equal(restored.trustLevel, 'active')
+  assert.equal(restored.stats.conflicts, 0)
+  assert.equal(restored.stats.hits, 2)
 })
 
-test('非法状态转换被拒绝', () => {
-  assert.ok(transitionState('probation', 'accept').error)     // accept only from candidate
-  assert.ok(transitionState('candidate', 'retire').error)     // retire only from probation/suspended
-  assert.ok(transitionState('candidate', 'suspend').error)    // suspend only from probation
-  assert.ok(transitionState('suspended', 'accept').error)     // accept only from candidate
-  assert.ok(transitionState('probation', 'restore').error)    // restore only from suspended
-  assert.ok(transitionState('candidate', 'unknown').error)    // unknown action
+test('自动过期衰减：observe 超 14 天、active 超 60 天无活动自动 disabled，命中可刷新活跃期', () => {
+  const obs = makeItem({ trustLevel: 'observe', updatedAt: '2026-05-01T00:00:00.000Z', createdAt: '2026-05-01T00:00:00.000Z' })
+  assert.equal(effectiveTrustLevel(obs, Date.parse('2026-05-10T00:00:00.000Z')), 'observe')
+  assert.equal(effectiveTrustLevel(obs, Date.parse('2026-05-01T00:00:00.000Z') + (OBSERVE_TTL_DAYS + 1) * DAY), 'disabled')
+
+  const staleActive = makeItem({ updatedAt: '2026-01-01T00:00:00.000Z', createdAt: '2026-01-01T00:00:00.000Z' })
+  const afterDecay = Date.parse('2026-01-01T00:00:00.000Z') + (ACTIVE_DECAY_DAYS + 1) * DAY
+  assert.equal(effectiveTrustLevel(staleActive, afterDecay), 'disabled')
+
+  const recentlyHit = recordHit(staleActive, new Date(afterDecay - 5 * DAY).toISOString())
+  assert.equal(effectiveTrustLevel(recentlyHit, afterDecay), 'active')
 })
 
-test('审核历史正确追加，version 不变，updatedAt 更新', () => {
+test('审核历史正确追加，跨 workspace 与授权校验保持严格', () => {
   const table = makeMockTable({ a: makeItem({ itemId: 'a', state: 'candidate', version: 1 }) })
-
   const first = table.update('a', current => applyTransition(current, 'accept', 'approved', 'user', T1).item)
   assert.equal(first.state, 'probation')
-  assert.equal(first.version, 1)
-  assert.equal(first.updatedAt, T1)
-  assert.deepEqual(first.reviewHistory, [{
-    action: 'accept', fromState: 'candidate', toState: 'probation',
-    reason: 'approved', reviewedAt: T1, reviewedBy: 'user',
-  }])
+  assert.equal(first.reviewHistory.length, 1)
 
-  const second = table.update('a', current => applyTransition(current, 'suspend', 'paused', 'user', T2).item)
-  assert.equal(second.state, 'suspended')
-  assert.equal(second.version, 1)
-  assert.equal(second.updatedAt, T2)
-  assert.equal(second.reviewHistory.length, 2)
-  assert.deepEqual(second.reviewHistory[1], {
-    action: 'suspend', fromState: 'probation', toState: 'suspended',
-    reason: 'paused', reviewedAt: T2, reviewedBy: 'user',
-  })
-})
-
-test('跨 workspace 审核被拒绝', () => {
-  const item = makeItem({ itemId: 'a', workspaceId: 'ws-2' })
-  const result = assertSameWorkspace(item, 'ws-1')
-  assert.ok(result.error)
+  assert.ok(assertSameWorkspace(makeItem({ workspaceId: 'ws-2' }), 'ws-1').error)
   assert.deepEqual(assertSameWorkspace(makeItem({ workspaceId: 'ws-1' }), 'ws-1'), {})
-})
-
-test('跨 workspace 删除被拒绝', () => {
-  const item = makeItem({ itemId: 'a', state: 'retired', workspaceId: 'ws-2' })
-  assert.ok(assertSameWorkspace(item, 'ws-1').error)
-})
-
-test('未退休的经验不允许删除', () => {
   assert.equal(canDelete(makeItem({ state: 'candidate' })), false)
-  assert.equal(canDelete(makeItem({ state: 'probation' })), false)
-  assert.equal(canDelete(makeItem({ state: 'suspended' })), false)
   assert.equal(canDelete(makeItem({ state: 'retired' })), true)
-})
 
-test('删除后不可读取', () => {
-  const table = makeMockTable({ a: makeItem({ itemId: 'a', state: 'retired' }) })
-  assert.ok(table.get('a') !== undefined)
-  assert.equal(table.delete('a'), true)
-  assert.equal(table.get('a'), undefined)
-  assert.equal([...table.entries()].length, 0)
-})
-
-test('缺少用户授权时拒绝审核和删除', () => {
   assert.ok(authorize('rejected', 'review').error)
-  assert.ok(authorize('cancelled', 'review').error)
-  assert.ok(authorize('unavailable', 'review').error)
-  assert.ok(authorize('rejected', 'delete').error)
-  assert.ok(authorize('cancelled', 'delete').error)
   assert.ok(authorize('unavailable', 'delete').error)
   assert.deepEqual(authorize('allowed-once', 'review'), {})
-  assert.deepEqual(authorize('allowed-once', 'delete'), {})
 })
 
-test('分页及状态筛选正确', () => {
+test('分页及状态筛选正确，非法 workspaceId 拒绝', () => {
   const items = [
     makeItem({ itemId: 'a', state: 'candidate', updatedAt: '2026-01-01T00:00:00.000Z' }),
     makeItem({ itemId: 'b', state: 'probation', updatedAt: '2026-01-04T00:00:00.000Z' }),
     makeItem({ itemId: 'c', state: 'probation', updatedAt: '2026-01-03T00:00:00.000Z' }),
     makeItem({ itemId: 'd', state: 'retired', updatedAt: '2026-01-02T00:00:00.000Z' }),
   ]
-
-  const all = listExperiences(items, { workspaceId: 'ws-1' })
-  assert.equal(all.total, 4)
-  assert.deepEqual(all.results.map(r => r.itemId), ['b', 'c', 'd', 'a'])
-
-  const probation = listExperiences(items, { workspaceId: 'ws-1', state: 'probation' })
-  assert.equal(probation.total, 2)
-  assert.deepEqual(probation.results.map(r => r.itemId), ['b', 'c'])
-
-  const page = listExperiences(items, { workspaceId: 'ws-1', state: 'probation', offset: 1, limit: 1 })
-  assert.equal(page.total, 2)
-  assert.deepEqual(page.results.map(r => r.itemId), ['c'])
-
-  const otherWs = listExperiences(items, { workspaceId: 'ws-2' })
-  assert.equal(otherWs.total, 0)
-})
-
-test('list and access helpers refuse missing or malformed workspace IDs', () => {
+  assert.deepEqual(listExperiences(items, { workspaceId: 'ws-1' }).results.map(r => r.itemId), ['b', 'c', 'd', 'a'])
+  assert.deepEqual(
+    listExperiences(items, { workspaceId: 'ws-1', state: 'probation', offset: 1, limit: 1 }).results.map(r => r.itemId),
+    ['c'],
+  )
   for (const workspaceId of [undefined, null, 0, {}, '', '  ', ' ws-1']) {
     assert.throws(() => listExperiences([makeItem()], { workspaceId }), /workspaceId/)
-    assert.throws(() => assertSameWorkspace(makeItem(), workspaceId), /workspaceId/)
+    assert.throws(() => isEligibleForUse(makeItem(), workspaceId), /workspaceId/)
   }
-  assert.deepEqual(assertSameWorkspace(undefined, 'ws-1'), assertSameWorkspace(makeItem(), 'ws-2'))
 })

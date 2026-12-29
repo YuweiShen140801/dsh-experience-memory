@@ -16,7 +16,7 @@ export function defineExperienceRecordTool({ ctx, store }) {
     name: 'experience_record',
     description:
       'Record a manually captured procedural experience (a strategy, pitfall, or workflow) into the PEM persistent store for the current workspace. '
-      + 'The record is created as an unvalidated candidate and is never auto-promoted.',
+      + 'In v0.7 the record is immediately active (`origin: manual`) for search and recall without pre-use approval, and can be suspended or retired anytime via experience_review.',
     parameters: {
       kind: {
         type: 'string',

@@ -4,4 +4,6 @@
       config:
         autoExtract: true
         autoRecall: true
-        allowUnreviewed: true
+        errorRecall: true
+        rerank: auto
+        conserve: true

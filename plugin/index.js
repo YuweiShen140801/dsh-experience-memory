@@ -21,7 +21,7 @@ import { defineExperienceDeleteTool } from './tools/experience-delete.js'
 export const name = 'pem'
 export const inject = ['tools']
 
-const PEM_VERSION = '0.5.0'
+const PEM_VERSION = '0.7.0'
 
 const experiencePing = defineTool({
   name: 'experience_ping',

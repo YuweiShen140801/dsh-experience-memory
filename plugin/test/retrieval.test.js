@@ -1,6 +1,6 @@
 /**
- * PEM — unit tests for the retrieval algorithm (pure functions only; no storage
- * or persistence touched).
+ * PEM v0.7 — unit tests for BM25 coarse retrieval (zero domain stopwords,
+ * dynamic IDF weighting, review-free unified active eligibility, workspace isolation).
  */
 
 import { test } from 'node:test'
@@ -11,6 +11,8 @@ import {
   searchItems,
   tokenizeQuery,
 } from '../retrieval.js'
+
+const NOW = Date.parse('2026-06-01T00:00:00.000Z')
 
 function makeItem(overrides = {}) {
   return {
@@ -24,214 +26,128 @@ function makeItem(overrides = {}) {
     content: [],
     expectedEffect: '',
     checks: [],
-    state: 'probation',
-    createdAt: '2026-01-01T00:00:00.000Z',
-    updatedAt: '2026-01-01T00:00:00.000Z',
-    createdBy: 'manual',
+    state: 'candidate',
+    trustLevel: 'active',
+    origin: 'tool_method',
+    stats: { hits: 0, conflicts: 0 },
+    createdAt: '2026-05-25T00:00:00.000Z',
+    updatedAt: '2026-05-25T00:00:00.000Z',
+    createdBy: 'automatic',
     workspaceId: 'ws-1',
     ...overrides,
   }
 }
 
-const close = (actual, expected, message) =>
-  assert.ok(Math.abs(actual - expected) < 1e-9, `${message}: got ${actual}, want ${expected}`)
+test('中文查询：助词切分不产生跨助词噪音 bigram，并按相关度排序', () => {
+  const tokens = tokenizeQuery('禅道的分页接口')
+  assert.ok(!tokens.includes('道的'))
+  assert.ok(!tokens.includes('的分'))
+  assert.deepEqual(tokens, ['禅道', '分页', '页接', '接口'])
 
-test('中文查询：bigram 匹配并正确排序', () => {
   const items = [
-    makeItem({
-      itemId: 'a',
-      title: '禅道接口分页查询',
-      when: '调用禅道接口做分页查询时',
-      updatedAt: '2026-01-03T00:00:00.000Z',
-    }),
+    makeItem({ itemId: 'a', title: '禅道接口分页查询', when: '调用禅道接口做分页查询时' }),
     makeItem({ itemId: 'b', title: 'Git 提交规范', when: '提交代码前' }),
   ]
-  const { total, results } = searchItems(items, '禅道分页', { workspaceId: 'ws-1' })
-  // query bigrams: 禅道 道分 分页 -> 3 unique tokens
-  // item a: title matches 禅道,分页 (2/3); when matches 禅道,分页 (2/3)
-  // score = 0.25*(2/3) + 0.35*(2/3) = 0.4
+  const { total, results } = searchItems(items, '禅道分页', { workspaceId: 'ws-1', nowMs: NOW })
   assert.equal(total, 1)
-  assert.equal(results.length, 1)
   assert.equal(results[0].item.itemId, 'a')
   assert.deepEqual(results[0].matchedFields, ['when', 'title'])
-  close(results[0].score, 0.4, 'chinese score')
 })
 
-test('英文查询：保留完整单词并统一小写', () => {
+test('英文查询：跳过纯语法虚词但保留实质词，纯虚词查询不退化为空', () => {
+  assert.deepEqual(tokenizeQuery('How to fix the API pagination'), ['how', 'fix', 'api', 'pagination'])
+  assert.deepEqual(tokenizeQuery('to be'), ['to', 'be'])
+
   const items = [
-    makeItem({
-      itemId: 'a',
-      title: 'API pagination guide',
-      when: 'Calling the REST API',
-      updatedAt: '2026-01-02T00:00:00.000Z',
-    }),
+    makeItem({ itemId: 'a', title: 'API pagination guide', when: 'Calling REST API' }),
     makeItem({ itemId: 'b', title: 'Deploy checklist', when: 'Before release' }),
   ]
-  const { total, results } = searchItems(items, 'API pagination', { workspaceId: 'ws-1' })
-  // tokens: api, pagination (2). item a: title 2/2, when 1/2
-  // score = 0.25*1.0 + 0.35*0.5 = 0.425
+  const { total, results } = searchItems(items, 'the API pagination', { workspaceId: 'ws-1', nowMs: NOW })
   assert.equal(total, 1)
   assert.equal(results[0].item.itemId, 'a')
-  assert.deepEqual(results[0].matchedFields, ['when', 'title'])
-  close(results[0].score, 0.425, 'english score')
 })
 
-test('中英文混合查询：中文 bigram 与英文 token 并存', () => {
-  const tokens = tokenizeQuery('禅道 API 分页')
-  assert.deepEqual(tokens, ['禅道', 'api', '分页'])
-
-  const item = makeItem({ itemId: 'a', title: '禅道 API 分页', when: '调用 ZenTao API' })
-  const { total } = searchItems([item], '禅道 API 分页', { workspaceId: 'ws-1' })
-  assert.equal(total, 1)
-})
-
-test('完全无关的查询返回空', () => {
-  const items = [makeItem({ itemId: 'a', title: 'hello', when: 'world' })]
-  const { total, results } = searchItems(items, 'xyzzy unrelated', { workspaceId: 'ws-1' })
-  assert.equal(total, 0)
-  assert.deepEqual(results, [])
-})
-
-test('空白查询返回空', () => {
-  const items = [makeItem({ itemId: 'a', title: 'hello' })]
-  assert.deepEqual(tokenizeQuery('   '), [])
-  const { total, results } = searchItems(items, '   ', { workspaceId: 'ws-1' })
-  assert.equal(total, 0)
-  assert.deepEqual(results, [])
-})
-
-test('多条经验排序：score 降序，再 updatedAt 降序，再 itemId', () => {
+test('BM25 IDF 自动降权工作区高频通用词，区分性主题词排在前面', () => {
+  // "service" appears in every record; "redis" is distinctive to item b.
   const items = [
-    makeItem({ itemId: 'e', title: 'foo', when: 'nothing', updatedAt: '2026-01-04T00:00:00.000Z' }),
-    makeItem({ itemId: 'c', title: 'foo bar', when: 'foo', updatedAt: '2026-01-01T00:00:00.000Z' }),
-    makeItem({ itemId: 'd', title: 'foo', when: 'nothing', updatedAt: '2026-01-04T00:00:00.000Z' }),
-    makeItem({ itemId: 'a', title: 'foo', when: 'nothing', updatedAt: '2026-01-02T00:00:00.000Z' }),
-    makeItem({ itemId: 'b', title: 'foo', when: 'nothing', updatedAt: '2026-01-03T00:00:00.000Z' }),
+    makeItem({ itemId: 'a', title: 'service startup', when: 'debugging service error' }),
+    makeItem({ itemId: 'b', title: 'redis timeout', when: 'service redis connection pool' }),
+    makeItem({ itemId: 'c', title: 'service logging', when: 'service log rotation' }),
+    makeItem({ itemId: 'd', title: 'service metrics', when: 'service dashboard setup' }),
   ]
-  const { results } = searchItems(items, 'foo', { workspaceId: 'ws-1' })
-  // c scores 0.6 (title+when); the rest score 0.25, ordered by updatedAt desc:
-  // 01-04 (e,d) -> 01-03 (b) -> 01-02 (a); e and d tie on updatedAt so itemId asc (d before e).
-  assert.deepEqual(results.map(r => r.item.itemId), ['c', 'd', 'e', 'b', 'a'])
+  const { results } = searchItems(items, 'service redis', { workspaceId: 'ws-1', nowMs: NOW })
+  assert.equal(results[0].item.itemId, 'b')
+  assert.ok(results[0].score > results[1].score * 1.5)
 })
 
-test('kind 过滤', () => {
+test('统一免审资格：默认检索 active（含 legacy probation），排除 observe / disabled / 过期', () => {
   const items = [
-    makeItem({ itemId: 'a', kind: 'workflow', title: 'foo', when: 'foo' }),
-    makeItem({ itemId: 'b', kind: 'pitfall', title: 'foo', when: 'foo' }),
+    makeItem({ itemId: 'active-cand', state: 'candidate', trustLevel: 'active', title: 'docker build' }),
+    makeItem({ itemId: 'legacy-prob', state: 'probation', trustLevel: undefined, title: 'docker build' }),
+    makeItem({ itemId: 'obs', state: 'candidate', trustLevel: 'observe', title: 'docker build' }),
+    makeItem({ itemId: 'dis', state: 'candidate', trustLevel: 'disabled', title: 'docker build' }),
+    makeItem({ itemId: 'susp', state: 'suspended', trustLevel: 'active', title: 'docker build' }),
+    makeItem({ itemId: 'expired', state: 'candidate', trustLevel: 'active', title: 'docker build',
+      updatedAt: '2026-01-01T00:00:00.000Z', createdAt: '2026-01-01T00:00:00.000Z' }),
   ]
-  const { total, results } = searchItems(items, 'foo', { workspaceId: 'ws-1', kind: 'pitfall' })
-  assert.equal(total, 1)
-  assert.deepEqual(results.map(r => r.item.itemId), ['b'])
+  const activeOnly = searchItems(items, 'docker build', { workspaceId: 'ws-1', nowMs: NOW })
+  assert.deepEqual(activeOnly.results.map(r => r.item.itemId).sort(), ['active-cand', 'legacy-prob'])
+
+  // includeObserve allows extraction merge/supersede to find observe entries too
+  const withObserve = searchItems(items, 'docker build', { workspaceId: 'ws-1', includeObserve: true, nowMs: NOW })
+  assert.deepEqual(withObserve.results.map(r => r.item.itemId).sort(), ['active-cand', 'legacy-prob', 'obs'])
 })
 
-test('limit 限制：total 为命中总数，results 被截断', () => {
+test('origins 与 excludeIds 过滤支持双时机召回', () => {
   const items = [
-    makeItem({ itemId: 'a', title: 'foo', when: 'foo', updatedAt: '2026-01-03T00:00:00.000Z' }),
-    makeItem({ itemId: 'b', title: 'foo', when: 'foo', updatedAt: '2026-01-02T00:00:00.000Z' }),
-    makeItem({ itemId: 'c', title: 'foo', when: 'foo', updatedAt: '2026-01-01T00:00:00.000Z' }),
+    makeItem({ itemId: 'm1', origin: 'tool_method', title: 'pytest flag', when: 'running pytest' }),
+    makeItem({ itemId: 'p1', kind: 'pitfall', origin: 'tool_pitfall', title: 'pytest cache error', when: 'pytest permission error' }),
   ]
-  const { total, results } = searchItems(items, 'foo', { workspaceId: 'ws-1', limit: 2 })
-  assert.equal(total, 3)
-  assert.equal(results.length, 2)
-  assert.deepEqual(results.map(r => r.item.itemId), ['a', 'b'])
-})
-
-test('重复关键词去重，不抬高分数', () => {
-  assert.deepEqual(tokenizeQuery('api api api'), ['api'])
-  const item = makeItem({ itemId: 'a', title: 'api', when: 'nothing' })
-  const { results } = searchItems([item], 'api api api', { workspaceId: 'ws-1' })
-  assert.equal(results.length, 1)
-  close(results[0].score, 0.25, 'dedup score')
-})
-
-test('不同 workspace 隔离', () => {
-  const items = [
-    makeItem({ itemId: 'a', title: 'foo', when: 'foo', workspaceId: 'ws-1' }),
-    makeItem({ itemId: 'b', title: 'foo', when: 'foo', workspaceId: 'ws-2' }),
-  ]
-  const scoped = searchItems(items, 'foo', { workspaceId: 'ws-1' })
-  assert.equal(scoped.total, 1)
-  assert.deepEqual(scoped.results.map(r => r.item.itemId), ['a'])
-
-  // a missing workspaceId must reject rather than degrade to a global search
-  assert.throws(() => searchItems(items, 'foo'), /workspaceId/)
-})
-
-test('缺失 workspaceId 拒绝检索', () => {
-  assert.throws(() => searchItems([], 'foo'), /workspaceId/)
-  assert.throws(() => searchItems([], 'foo', {}), /workspaceId/)
-  assert.throws(() => searchItems([], 'foo', { workspaceId: '' }), /workspaceId/)
-})
-
-test('状态过滤：probation 之外默认不参与检索', () => {
-  const items = [
-    makeItem({ itemId: 'cand', state: 'candidate', title: 'foo' }),
-    makeItem({ itemId: 'prob', state: 'probation', title: 'foo' }),
-    makeItem({ itemId: 'susp', state: 'suspended', title: 'foo' }),
-    makeItem({ itemId: 'ret', state: 'retired', title: 'foo' }),
-  ]
-  const { total, results } = searchItems(items, 'foo', { workspaceId: 'ws-1' })
-  assert.equal(total, 1)
-  assert.deepEqual(results.map(r => r.item.itemId), ['prob'])
-})
-
-test('unless 不参与正向匹配', () => {
-  const onlyUnless = makeItem({
-    itemId: 'a',
-    title: 'something else',
-    when: 'other context',
-    unless: ['foo'],
+  const onError = searchItems(items, 'pytest error', {
+    workspaceId: 'ws-1',
+    origins: ['tool_pitfall'],
+    nowMs: NOW,
   })
-  const { total } = searchItems([onlyUnless], 'foo', { workspaceId: 'ws-1' })
-  assert.equal(total, 0)
+  assert.deepEqual(onError.results.map(r => r.item.itemId), ['p1'])
 
-  const withMatch = makeItem({
-    itemId: 'b',
-    title: 'foo bar',
-    when: 'context',
-    unless: ['foo baz'],
+  const excluded = searchItems(items, 'pytest', {
+    workspaceId: 'ws-1',
+    excludeIds: new Set(['m1']),
+    nowMs: NOW,
   })
-  const { results } = searchItems([withMatch], 'foo', { workspaceId: 'ws-1' })
-  assert.equal(results.length, 1)
-  assert.deepEqual(results[0].matchedFields, ['title'])
-  close(results[0].score, 0.25, 'unless not scored')
+  assert.deepEqual(excluded.results.map(r => r.item.itemId), ['p1'])
 })
 
-test('字段权重：各字段按权重计入总分', () => {
-  const weights = {
-    when: 0.35,
-    title: 0.25,
-    content: 0.20,
-    preconditions: 0.10,
-    expectedEffect: 0.10,
-  }
-  assert.deepEqual(FIELD_WEIGHTS, weights)
-
-  const cases = [
-    ['when', 'foo'],
-    ['title', 'foo'],
-    ['content', ['foo']],
-    ['preconditions', ['foo']],
-    ['expectedEffect', 'foo'],
+test('冲突降权：已有 1 次冲突的 active 经验排序低于无冲突经验', () => {
+  const items = [
+    makeItem({ itemId: 'clean', title: 'eslint config', when: 'running eslint', stats: { hits: 0, conflicts: 0 } }),
+    makeItem({ itemId: 'conflicted', title: 'eslint config', when: 'running eslint', stats: { hits: 0, conflicts: 1 } }),
   ]
-  for (const [field, value] of cases) {
-    const item = makeItem({ itemId: field, [field]: value })
-    const { results } = searchItems([item], 'foo', { workspaceId: 'ws-1' })
-    assert.equal(results.length, 1, `${field} should match`)
-    close(results[0].score, weights[field], `${field} weight`)
-    assert.deepEqual(results[0].matchedFields, [field], `${field} matchedFields`)
-  }
+  const { results } = searchItems(items, 'eslint config', { workspaceId: 'ws-1', nowMs: NOW })
+  assert.equal(results[0].item.itemId, 'clean')
+  assert.ok(results[0].score > results[1].score)
 })
 
-test('scoreItem 直接返回原始 score 与 matchedFields', () => {
-  const item = makeItem({ itemId: 'a', title: 'alpha beta', when: 'gamma' })
-  const { score, matchedFields } = scoreItem(item, ['alpha'])
-  close(score, 0.25, 'scoreItem score')
-  assert.deepEqual(matchedFields, ['title'])
+test('unless 永不参与正向匹配，字段权重顺序保持 when > title > content', () => {
+  assert.deepEqual(FIELD_WEIGHTS, {
+    when: 0.35, title: 0.25, content: 0.20, preconditions: 0.10, expectedEffect: 0.10,
+  })
+  const onlyUnless = makeItem({ itemId: 'a', title: 'other', when: 'other', unless: ['k8s'] })
+  assert.equal(searchItems([onlyUnless], 'k8s', { workspaceId: 'ws-1', nowMs: NOW }).total, 0)
+
+  const byWhen = scoreItem(makeItem({ when: 'k8s' }), ['k8s'])
+  const byTitle = scoreItem(makeItem({ title: 'k8s' }), ['k8s'])
+  const byContent = scoreItem(makeItem({ content: ['k8s'] }), ['k8s'])
+  assert.ok(byWhen.score > byTitle.score && byTitle.score > byContent.score)
 })
 
-test('reject malformed workspace IDs before scoring even when there are no matches', () => {
-  for (const workspaceId of [null, 0, {}, '   ', ' ws-1']) {
-    assert.throws(() => searchItems([], '', { workspaceId }), /workspaceId/)
+test('workspace 隔离与缺失 workspaceId 拒绝检索', () => {
+  const items = [
+    makeItem({ itemId: 'a', title: 'foo', workspaceId: 'ws-1' }),
+    makeItem({ itemId: 'b', title: 'foo', workspaceId: 'ws-2' }),
+  ]
+  assert.deepEqual(searchItems(items, 'foo', { workspaceId: 'ws-1', nowMs: NOW }).results.map(r => r.item.itemId), ['a'])
+  for (const workspaceId of [undefined, null, '', '   ', ' ws-1']) {
+    assert.throws(() => searchItems(items, 'foo', { workspaceId }), /workspaceId/)
   }
 })

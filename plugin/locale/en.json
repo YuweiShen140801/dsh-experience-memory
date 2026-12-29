@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Procedural Experience Memory",
-    "description": "PEM learns from tool evidence and recalls relevant procedures. Extraction uses the current model and may incur charges. Automatic candidates are marked as unreviewed.",
+    "description": "PEM v0.7 provides review-free autonomous procedural memory: layered extraction with merge/supersede, BM25 + lightweight semantic rerank recall at task entry and on tool error, and conflict/decay governance.",
     "detail": "docs/DETAIL.md"
   }
 }

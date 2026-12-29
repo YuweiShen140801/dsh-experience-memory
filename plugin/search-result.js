@@ -1,13 +1,19 @@
 /**
  * PEM — `experience_search` result contract.
  *
- * The output schema (value-schema DSL) and the projection are declared here,
- * in a module free of DSH/zod imports, so both the tool and the unit tests
- * share one source of truth. `state` is pinned to {@link SEARCH_DEFAULT_STATE}
- * because search admits only that state.
+ * Shared by the tool and unit tests. Reflects v0.7 review-free eligibility:
+ * results come from `active` experiences across legacy `probation` and active
+ * `candidate` items, exposing both `trustLevel` and `origin`.
  */
 
-import { EXPERIENCE_KINDS, SEARCH_DEFAULT_STATE } from './lifecycle.js'
+import {
+  EXPERIENCE_KINDS,
+  EXPERIENCE_ORIGINS,
+  EXPERIENCE_STATES,
+  TRUST_LEVELS,
+  effectiveTrustLevel,
+  originOf,
+} from './lifecycle.js'
 
 /** The `output.schema` DSL the `experience_search` tool declares. */
 export const SEARCH_RESULT_SCHEMA = {
@@ -26,7 +32,9 @@ export const SEARCH_RESULT_SCHEMA = {
           when: { type: 'string' },
           unless: { type: 'array', items: { type: 'string' } },
           expectedEffect: { type: 'string' },
-          state: { type: 'string', const: SEARCH_DEFAULT_STATE },
+          state: { type: 'string', enum: EXPERIENCE_STATES },
+          trustLevel: { type: 'string', enum: TRUST_LEVELS },
+          origin: { type: 'string', enum: EXPERIENCE_ORIGINS },
           score: { type: 'number' },
           matchedFields: { type: 'array', items: { type: 'string' } },
         },
@@ -54,6 +62,8 @@ export function projectResult(entry) {
     unless: item.unless ?? [],
     expectedEffect: item.expectedEffect,
     state: item.state,
+    trustLevel: effectiveTrustLevel(item),
+    origin: originOf(item),
     score: roundScore(entry.score),
     matchedFields: entry.matchedFields,
   }

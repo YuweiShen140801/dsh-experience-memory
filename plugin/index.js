@@ -8,6 +8,7 @@
  * unload.
  */
 
+import { installAutonomy } from './autonomous/index.js'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { openPemStore } from './storage.js'
 import { defineExperienceRecordTool } from './tools/experience-record.js'
@@ -20,7 +21,7 @@ import { defineExperienceDeleteTool } from './tools/experience-delete.js'
 export const name = 'pem'
 export const inject = ['tools']
 
-const PEM_VERSION = '0.4.2'
+const PEM_VERSION = '0.5.0'
 
 const experiencePing = defineTool({
   name: 'experience_ping',
@@ -47,7 +48,7 @@ const experiencePing = defineTool({
   },
 })
 
-export async function apply(ctx) {
+export async function apply(ctx, config = {}) {
   ctx.tools.register(experiencePing)
 
   const storageDomain = ctx.get('storageDomain')
@@ -77,7 +78,11 @@ export async function apply(ctx) {
     return
   }
 
-  ctx.effect(() => () => store.close(), 'pem.domainClose')
+  const drain = installAutonomy(ctx, store, config)
+  ctx.effect(() => async () => {
+    await drain()
+    await store.close()
+  }, 'pem.domainClose')
   ctx.tools.register(defineExperienceRecordTool({ ctx, store }))
   ctx.tools.register(defineExperienceGetTool({ ctx, store }))
   ctx.tools.register(defineExperienceSearchTool({ ctx, store }))

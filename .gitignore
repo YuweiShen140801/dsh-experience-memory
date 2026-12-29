@@ -1,24 +1,17 @@
-# Local secrets and developer settings
+# Local configuration and credentials
 .env
 .env.*
-!.env.example
 *.pem
 *.key
 *.p12
 .DS_Store
+
+# Development dependencies and caches
 .venv/
 node_modules/
 __pycache__/
 *.py[cod]
 .pytest_cache/
 
-# Private workspaces, raw datasets, and local backups
-/experiments/runs/*
-!/experiments/runs/.gitkeep
-/experiments/datasets/pilot01/index.json
-/experiments/datasets/pilot04/inputs/
-/experiments/datasets/appworld-data/
-/experiments/backups/
-/pi-web/
-/agent-traces/
-*.bundle
+# Local task inputs, traces, isolated DSH homes, and results
+/experiments/*/runs/

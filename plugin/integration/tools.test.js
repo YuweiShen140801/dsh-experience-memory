@@ -11,7 +11,8 @@ const input = {
   content: ['核对记录'], expectedEffect: '结果完整',
 }
 
-async function fixture() {
+async function fixture(config) {
+  const hooks = {}
   const map = new Map()
   const tools = new Map()
   const items = {
@@ -31,10 +32,11 @@ async function fixture() {
     approval: { request: async () => 'allowed-once' },
   }
   await apply({
-    get: key => services[key], logger: { warn() {} },
+    get: key => services[key], logger: { warn() {}, info() {} },
+    on: (event, hook) => { hooks[event] = hook },
     tools: { register: tool => tools.set(tool.name, tool) },
     effect: setup => setup(),
-  })
+  }, config)
   assert.equal(tools.size, 7)
   async function call(name, args, cwd = 'A') {
     const tool = tools.get('experience_' + name)
@@ -49,7 +51,7 @@ async function fixture() {
   const record = async (cwd = 'A') => (await call('record', input, cwd)).itemId
   const review = (itemId, action, cwd) => call('review', { itemId, action, reason: 'test' }, cwd)
   const search = async () => (await call('search', { query: '分页' })).count
-  return { map, items, services, call, record, review, search }
+  return { map, items, services, call, record, review, search, hooks }
 }
 
 // Hold exactly one approval open, with no timer-dependent ordering.
@@ -67,7 +69,7 @@ function pauseNext(services) {
 
 test('record → accept → search → suspend → restore preserves the approval log', async () => {
   const { call, record, review, search } = await fixture()
-  assert.equal((await call('ping', {})).version, '0.4.2')
+  assert.equal((await call('ping', {})).version, '0.5.0')
   const itemId = await record()
   assert.equal(await search(), 0)
   await review(itemId, 'accept')
@@ -220,4 +222,90 @@ test('only one concurrent deletion can succeed, including queued storage writes'
   assert.deepEqual(await call('get', { itemId }), { found: false })
   assert.equal((await call('list', {})).total, 0)
   assert.equal(await search(), 0)
+})
+
+async function autonomous(config) {
+  const f = await fixture(config)
+  const agent = { session: { header: { cwd: 'A' }, id: 'session-a' } }
+  const signal = new AbortController().signal
+  const payload = { agent, turn: 1, signal, modelSelection: { provider: 'p', model: 'm' } }
+  const messages = [{ source: { kind: 'user' }, content: [{ type: 'text', text: '核对库存' }] }]
+  const reply = { candidates: [{ record: { ...input, title: '核对库存', when: '核对库存时',
+    checks: ['核对件数'] }, evidence_ids: ['r1'] }] }
+  let calls = 0
+  f.services.llm = { async prepareCall() {
+    calls++
+    return { config: {}, async *stream() {
+      yield { type: 'block-start', blockType: 'text', index: 0 }
+      yield { type: 'block-end', index: 0, block: { type: 'text', text: JSON.stringify(reply) } }
+      yield { type: 'finish', reason: { kind: 'stop' } }
+    } }
+  } }
+  const enter = async turn => (await f.hooks['agent/pre-step'](
+    { ...payload, messages, turn }, async () => ({ kind: 'enter', messages }))).messages
+  const emit = (type, data) => f.hooks['session/event'](agent.session, { type, data: { ...data, turn: 1 } })
+  const result = (text = '库存记录', isError = false, name = 'read') => {
+    emit('tool/call', { name, callId: 'a', step: 1, arguments: '{}' })
+    emit('tool/result', { step: 1, message: { toolCallId: 'a', isError, content: [{ type: 'text', text }] } })
+  }
+  const end = async (kind = 'completed') => {
+    await f.hooks['agent/turn-stopping'](payload)
+    await f.hooks['agent/turn-stopping'](payload)
+    emit('turn/end', { reason: { kind } })
+    await new Promise(resolve => setImmediate(resolve))
+  }
+  await enter(1)
+  return { ...f, agent, result, enter, end, reply, calls: () => calls }
+}
+
+test('automatic evidence survives get and review, with separate candidate recall policy', async () => {
+  const f = await autonomous()
+  f.result()
+  await f.end()
+  assert.equal(f.calls(), 1)
+  const [id] = f.map.keys()
+  const { item } = await f.call('get', { itemId: id })
+  assert.equal(item.createdBy, 'automatic')
+  assert.deepEqual(item.evidenceCalls, ['a'])
+  assert.equal((await f.call('search', { query: '库存' })).count, 0)
+  assert.match((await f.enter(2))[1].content[0].text, /未审核/)
+  await f.review(id, 'accept')
+  assert.equal((await f.call('search', { query: '库存' })).count, 1)
+  assert.match((await f.enter(3))[1].content[0].text, /已审核/)
+  await f.review(id, 'suspend')
+  assert.equal((await f.enter(4)).length, 1)
+})
+
+test('no learning on failures, credentials, PEM activity, or disabled extraction', async () => {
+  for (const args of [['failure', true], ['api_key=private'], ['text', false, 'experience_get'], []]) {
+    const f = await autonomous(args.length ? {} : { autoExtract: false })
+    f.result(...args)
+    await f.end()
+    assert.equal(f.calls(), 0)
+    assert.equal(f.map.size, 0)
+  }
+})
+
+test('no publishing on invalid evidence, interrupted turn, workspace drift or provider failure', async () => {
+  for (const scenario of ['citation', 'abort', 'workspace', 'provider']) {
+    const f = await autonomous()
+    f.result()
+    if (scenario === 'citation') f.reply.candidates[0].evidence_ids = ['r9']
+    if (scenario === 'workspace') f.agent.session.header.cwd = 'B'
+    if (scenario === 'provider') f.services.llm.prepareCall = async () => { throw Error('offline') }
+    await f.end(scenario === 'abort' ? 'aborted' : 'completed')
+    assert.equal(f.map.size, 0)
+  }
+})
+
+test('candidate opt-out and recall opt-out are independent of learning', async () => {
+  for (const config of [{ allowUnreviewed: false }, { autoRecall: false }]) {
+    const f = await autonomous(config)
+    f.result()
+    await f.end()
+    assert.equal(f.map.size, 1)
+    assert.equal((await f.enter(2)).length, 1)
+    await f.review([...f.map.keys()][0], 'accept')
+    assert.equal((await f.enter(3)).length, config.autoRecall === false ? 1 : 2)
+  }
 })

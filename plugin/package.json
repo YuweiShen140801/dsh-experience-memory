@@ -1,9 +1,9 @@
 {
   "name": "@local/dsh-experience-memory",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
-  "description": "PEM — Host-only Procedural Experience Memory bundle that records, retrieves, searches, reviews, and deletes manually captured experiences in a DSH storage domain.",
+  "description": "PEM — workspace-scoped procedural experience with automatic learning and recall in DSH.",
   "scripts": {
     "test": "node --test test/*.test.js",
     "test:integration": "node --test integration/*.test.js"
@@ -15,6 +15,7 @@
   },
   "files": [
     "index.js",
+    "autonomous",
     "storage.js",
     "schema.js",
     "retrieval.js",
@@ -27,12 +28,13 @@
     "icon.svg"
   ],
   "engines": {
-    "dsh": "^0.3.0-rc.5"
+    "dsh": "0.4.0-rc.1"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-tools": "0.3.0-rc.5",
-    "@deepseek-ai/dsh-storage-domain": "0.3.0-rc.5",
-    "zod": "4.6.6"
+    "@deepseek-ai/dsh-tools": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-storage-domain": "0.4.0-rc.1",
+    "zod": "4.6.6",
+    "@deepseek-ai/dsh-llm": "0.4.0-rc.1"
   },
   "dsh": {
     "bundle": {

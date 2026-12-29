@@ -1,3 +1,0 @@
-# Keep repository AGENTS.md and arm-specific workspace paths out of AppWorld prompts.
-- {id: agent-instructions, disabled: true}
-- {id: working-directory-context, disabled: true}

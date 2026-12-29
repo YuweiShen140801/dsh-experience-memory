@@ -1,3 +1,7 @@
 - insert:
     - id: pem
       name: '@local/dsh-experience-memory'
+      config:
+        autoExtract: true
+        autoRecall: true
+        allowUnreviewed: true

@@ -1,9 +1,7 @@
 /**
- * PEM — domain-agnostic BM25 coarse retrieval with field weighting.
- *
- * Pure functions with no DSH, storage, or zod imports. Replaces domain-specific
- * stopword lists with corpus-level BM25/IDF weighting across the workspace pool,
- * using only minimal purely grammatical function-word splitting/filtering.
+ * PEM v0.7.1 — domain-agnostic BM25 coarse retrieval with
+ * field weighting and compound-identifier sub-tokenization (snake_case,
+ * kebab-case, dot.path, camelCase). Zero domain stopword lists.
  */
 
 import {
@@ -19,6 +17,7 @@ export const FIELD_WEIGHTS = {
   when: 0.35,
   title: 0.25,
   content: 0.20,
+  retrieval: 0.15,
   preconditions: 0.10,
   expectedEffect: 0.10,
 }
@@ -37,21 +36,39 @@ const EN_GRAMMAR = new Set([
 ])
 
 const CJK_CHAR_RE = /[\u3400-\u4dbf\u4e00-\u9fff]/
-const TOKEN_RE = /[a-z0-9]+(?:[-_.][a-z0-9]+)*|[\u3400-\u4dbf\u4e00-\u9fff]+/g
+const RAW_TOKEN_RE = /[A-Za-z0-9]+(?:[-_.][A-Za-z0-9]+)*|[\u3400-\u4dbf\u4e00-\u9fff]+/g
+const CAMEL_SPLIT_RE = /(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/g
 
 function isCjk(char) {
   return CJK_CHAR_RE.test(char)
 }
 
+function expandAsciiToken(rawToken) {
+  const lower = rawToken.toLowerCase()
+  const out = [lower]
+  const segments = rawToken.split(/[-_.]+/).flatMap(seg => seg.split(CAMEL_SPLIT_RE))
+  if (segments.length > 1) {
+    const seen = new Set(out)
+    for (const seg of segments) {
+      const sub = seg.toLowerCase()
+      if (sub.length >= 2 && !EN_GRAMMAR.has(sub) && !seen.has(sub)) {
+        seen.add(sub)
+        out.push(sub)
+      }
+    }
+  }
+  return out
+}
+
 /**
- * Split normalized text into tokens: whole English words/identifiers/numbers,
- * or CJK character bigrams (segmented across grammatical particles so particles
- * do not manufacture noisy cross-boundary bigrams).
+ * Split normalized text into tokens: whole English words/identifiers plus
+ * sub-tokens for compound identifiers (snake_case, kebab-case, dot.path,
+ * camelCase), or CJK character bigrams.
  */
 function tokenizeRaw(text) {
-  const normalized = String(text).normalize('NFKC').toLowerCase().replace(CJK_PARTICLES, ' ')
+  const normalized = String(text).normalize('NFKC').replace(CJK_PARTICLES, ' ')
   const tokens = []
-  const matches = normalized.match(TOKEN_RE) ?? []
+  const matches = normalized.match(RAW_TOKEN_RE) ?? []
   for (const token of matches) {
     if (isCjk(token[0])) {
       if (token.length === 1) {
@@ -60,7 +77,7 @@ function tokenizeRaw(text) {
         for (let i = 0; i + 1 < token.length; i++) tokens.push(token.slice(i, i + 2))
       }
     } else {
-      tokens.push(token)
+      for (const expanded of expandAsciiToken(token)) tokens.push(expanded)
     }
   }
   return tokens
@@ -113,7 +130,10 @@ function buildDoc(item) {
   const fields = {}
   const allTerms = new Set()
   for (const field of SEARCH_FIELDS) {
-    const info = fieldTermCounts(item[field])
+    const value = field === 'retrieval'
+      ? [...(item.retrieval?.zh ?? []), ...(item.retrieval?.en ?? [])]
+      : item[field]
+    const info = fieldTermCounts(value)
     fields[field] = info
     for (const term of info.counts.keys()) allTerms.add(term)
   }
@@ -138,7 +158,6 @@ function buildCorpusStats(docs, queryTokens) {
   const idf = new Map()
   for (const token of queryTokens) {
     const freq = df.get(token) ?? 0
-    // Robertson-Sparck Jones smoothed IDF: always positive; common terms downweighted.
     idf.set(token, Math.log(1 + (docCount - freq + 0.5) / (freq + 0.5)))
   }
   return { idf, avgLen }
@@ -169,22 +188,15 @@ function scoreDoc(doc, queryTokens, stats) {
     }
     if (matchedInField > 0) {
       matchedFields.push(field)
-      // Normalize by maximum single-occurrence BM25 sum so field scores stay comparable.
       score += FIELD_WEIGHTS[field] * (fieldSum / (totalIdf * (BM25_K1 + 1)))
     }
   }
-  // Gentle demotion for active records that have accumulated a prior conflict.
   if (score > 0 && statsOf(doc.item).conflicts > 0) {
     score *= 0.75
   }
   return { score, matchedFields, matchedTokens: [...matchedTokenSet] }
 }
 
-/**
- * Score a single item against query tokens. When `stats` is omitted, uses
- * single-document unit IDF and field length normalization so direct unit calls
- * remain deterministic.
- */
 export function scoreItem(item, queryTokens, stats) {
   const doc = buildDoc(item)
   if (!queryTokens.length) return { score: 0, matchedFields: [], matchedTokens: [] }
@@ -195,7 +207,6 @@ export function scoreItem(item, queryTokens, stats) {
   return scoreDoc(doc, queryTokens, effectiveStats)
 }
 
-/** Sort: score desc, then `updatedAt` desc, then `itemId` asc (stable). */
 function compareRanked(a, b) {
   if (a.score !== b.score) return b.score - a.score
   const aItem = a.item
@@ -208,14 +219,6 @@ function compareRanked(a, b) {
   return 0
 }
 
-/**
- * Search and rank items in a workspace using BM25 + field weighting.
- *
- * By default (`state` omitted), searches all eligible `active` items in the
- * workspace (including legacy `probation` and review-free `active` candidates).
- * Pass `includeObserve: true` when searching for similar memories during
- * extraction merge/supersede. Pass explicit `state` to restrict by lifecycle state.
- */
 export function searchItems(
   items,
   query,

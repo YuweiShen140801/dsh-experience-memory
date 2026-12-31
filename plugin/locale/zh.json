@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Procedural Experience Memory",
-    "description": "PEM v0.7 免事前逐条审批：本地分层触发提取并合并经验，通过 BM25 粗排加轻量精排在任务前与工具报错时提供紧凑参考，并以冲突熔断和过期衰减治理记忆库。",
+    "description": "PEM v0.9.1 免事前逐条审批：微观工具分段 + 无条数上限的宏观项目工作流（workflow）双层提取，结合 DSH 失败尾标识别、无条数上限的上下文预算分层召回与脱敏持久化诊断日志。",
     "detail": "docs/DETAIL.zh.md"
   }
 }

@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-experience-memory",
-  "version": "0.7.0",
+  "version": "0.9.1",
   "private": true,
   "type": "module",
   "description": "PEM — workspace-scoped procedural experience with automatic learning and recall in DSH.",

@@ -5,7 +5,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { planExtraction, validateExtraction } from '../autonomous/policy.js'
+import { diagnoseExtraction, parseModelJson, planExtraction, validateExtraction } from '../autonomous/policy.js'
 
 const scope = 'ws-1'
 const row = { id: 'r1', tool: 'bash', step: 1, args: 'pytest', output: 'passed', ok: true }
@@ -43,16 +43,16 @@ test('分层准入不依赖回答措辞，跳过孤立单次只读查询与短�
   assert.equal(take({ results: [ls, read, { ...read, id: 'r2', args: 'other' }] }).route, 'tools')
 })
 
-test('边界保护、哈希去重与会话预算控制', () => {
+test('边界保护、哈希去重与取消会话次数限制', () => {
   for (const bad of [{ private: true }, { scope: '' }, { interrupted: true }, { private: undefined }]) {
     assert.equal(take(bad).reason, 'boundary')
   }
-  const budget = []
-  assert.equal(planExtraction(trace, budget).route, 'tools')
-  assert.equal(planExtraction({ ...trace, turn: 2 }, budget).reason, 'duplicate')
-  assert.equal(planExtraction({ ...trace, turn: 3, query: 'q3' }, budget).route, 'tools')
-  assert.equal(planExtraction({ ...trace, turn: 4, query: 'q4' }, budget).route, 'tools')
-  assert.equal(planExtraction({ ...trace, turn: 5, query: 'q5' }, budget).reason, 'budget')
+  const fingerprints = []
+  assert.equal(planExtraction(trace, fingerprints).route, 'tools')
+  assert.equal(planExtraction({ ...trace, turn: 2 }, fingerprints).reason, 'duplicate')
+  assert.equal(planExtraction({ ...trace, turn: 3, query: 'q3' }, fingerprints).route, 'tools')
+  assert.equal(planExtraction({ ...trace, turn: 4, query: 'q4' }, fingerprints).route, 'tools')
+  assert.equal(planExtraction({ ...trace, turn: 5, query: 'q5' }, fingerprints).route, 'tools')
 })
 
 test('客观证据定级：未截断工具证据 -> active，截断或复述 -> observe，无效引用拒绝', () => {
@@ -69,9 +69,9 @@ test('客观证据定级：未截断工具证据 -> active，截断或复述 -> 
   // Echoed recalled method downgrades to observe
   assert.equal(validateExtraction(take({ recalled: true }), baseParsed).trustLevel, 'observe')
 
-  // Truncated-only tool proof downgrades to observe (2400 char threshold)
-  assert.equal(validateExtraction(take({ results: [{ ...row, output: 'x'.repeat(1800) }] }), baseParsed).trustLevel, 'active')
-  assert.equal(validateExtraction(take({ results: [{ ...row, output: 'x'.repeat(2500) }] }), baseParsed).trustLevel, 'observe')
+  // Truncated-only tool proof downgrades to observe (1200 char threshold)
+  assert.equal(validateExtraction(take({ results: [{ ...row, output: 'x'.repeat(1200) }] }), baseParsed).trustLevel, 'active')
+  assert.equal(validateExtraction(take({ results: [{ ...row, output: 'x'.repeat(1201) }] }), baseParsed).trustLevel, 'observe')
 
   // Pitfall requires actual failure evidence
   const failPacket = take({ results: [{ ...row, ok: false }] })
@@ -126,4 +126,41 @@ test('feedback 需要同会话跟进上下文，允许在上一轮曾召回的�
   // Feedback without followup context is rejected
   const standalone = take({ turn: 1, results: [], answer: 'a'.repeat(130) })
   assert.equal(validateExtraction(standalone, { ...baseParsed, kind: 'feedback', refs: ['u1'] }), null)
+})
+
+test('双语检索短语可选，去重且拒绝不完整或过长的索引', () => {
+  const parse = retrieval => validateExtraction(take(), { ...baseParsed, retrieval })
+  assert.equal(parse(undefined).record.retrieval, undefined)
+  const valid = { zh: ['项目测试'], en: ['project tests'] }
+  assert.deepEqual(parse({ ...valid, zh: ['项目测试', ' 项目测试 '] }).record.retrieval, valid)
+  for (const en of [null, [], [''], ['x'.repeat(65)], [123], ['a\nb'], Array(5).fill('test')]) {
+    assert.equal(parse({ ...valid, en }), null)
+  }
+})
+
+test('不同纯文本和同轮不同证据均可连续触发，跨轮重复证据仍跳过', () => {
+  const history = []
+  for (let turn = 1; turn <= 8; turn++) {
+    const text = { ...trace, turn, results: [], answer: 'a'.repeat(120) + turn }
+    assert.equal(planExtraction(text, history).route, 'text')
+    assert.equal(planExtraction({ ...trace, turn, query: 'b' + turn }, history).route, 'tools')
+    assert.equal(planExtraction(text, history).reason, 'duplicate')
+  }
+})
+
+test('parseModelJson 兼容代码块与外围说明文本，diagnoseExtraction 返回明确拒绝原因', () => {
+  assert.deepEqual(parseModelJson('{"action":"skip"}'), { action: 'skip' })
+  assert.deepEqual(parseModelJson('```json\n{"decisions":[],"more":false}\n```'), { decisions: [], more: false })
+  assert.deepEqual(parseModelJson('结果如下：\n{"selected":"item-1"}\n以上。'), { selected: 'item-1' })
+  assert.throws(() => parseModelJson('not valid json'), SyntaxError)
+
+  const packet = take()
+  assert.equal(diagnoseExtraction(packet, { action: 'skip' }).reason, 'action_skip')
+  assert.equal(diagnoseExtraction(packet, { ...baseParsed, refs: ['r99'] }).reason, 'unknown_ref_id')
+  assert.equal(diagnoseExtraction(packet, { ...baseParsed, action: 'merge', targetId: 'x' }, new Set()).reason, 'target_not_in_existing')
+  assert.equal(diagnoseExtraction(packet, { ...baseParsed, kind: 'pitfall' }).reason, 'missing_supporting_evidence')
+  assert.equal(diagnoseExtraction(packet, { ...baseParsed, retrieval: { zh: [], en: ['x'] } }).reason, 'invalid_retrieval_index')
+  const arrWhen = diagnoseExtraction(packet, { ...baseParsed, when: ['条件一', '条件二'] })
+  assert.equal(arrWhen.ok, true)
+  assert.equal(arrWhen.mutation.record.when, '条件一；条件二')
 })

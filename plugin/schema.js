@@ -97,6 +97,10 @@ export const experienceItemSchema = z.object({
   kind: z.enum(EXPERIENCE_KINDS),
   title: nonEmptyString,
   when: nonEmptyString,
+  retrieval: z.object({
+    zh: z.array(nonEmptyString.max(64)).min(1).max(4),
+    en: z.array(nonEmptyString.max(64)).min(1).max(4),
+  }).optional(),
   preconditions: stringList,
   unless: stringList,
   content: contentList,
@@ -158,6 +162,14 @@ export const experienceItemValueSchema = {
     kind: { type: 'string', enum: EXPERIENCE_KINDS },
     title: { type: 'string' },
     when: { type: 'string' },
+    retrieval: {
+      type: 'object',
+      properties: {
+        zh: { type: 'array', items: { type: 'string' } },
+        en: { type: 'array', items: { type: 'string' } },
+      },
+      additionalProperties: false,
+    },
     preconditions: { type: 'array', items: { type: 'string' } },
     unless: { type: 'array', items: { type: 'string' } },
     content: { type: 'array', items: { type: 'string' } },

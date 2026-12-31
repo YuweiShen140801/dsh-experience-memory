@@ -48,6 +48,12 @@ class MockOpenAIServer:
                     parent.requests.append(body)
                     fn = parent.scenario
                 decision = fn(step, body)
+                if decision["kind"] == "invalid_request":
+                    self.send_response(400)
+                    self.send_header("Content-Type", "application/json")
+                    self.end_headers()
+                    self.wfile.write(b'{"error":{"message":"synthetic stage failure","code":"INVALID_REQUEST"}}')
+                    return
                 stream = bool(body.get("stream"))
                 usage = {"prompt_tokens": 120 + step * 10, "completion_tokens": 25, "total_tokens": 145 + step * 10}
                 parent.tokens += usage["total_tokens"]

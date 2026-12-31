@@ -56,6 +56,7 @@ export function buildExperienceItem(input, workspaceId, now = new Date().toISOSt
     kind: input.kind,
     title: input.title,
     when: input.when,
+    ...(input.retrieval && { retrieval: input.retrieval }),
     preconditions: input.preconditions ?? [],
     unless: input.unless ?? [],
     content: input.content,

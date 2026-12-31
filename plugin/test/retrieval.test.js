@@ -130,7 +130,7 @@ test('冲突降权：已有 1 次冲突的 active 经验排序低于无冲突经
 
 test('unless 永不参与正向匹配，字段权重顺序保持 when > title > content', () => {
   assert.deepEqual(FIELD_WEIGHTS, {
-    when: 0.35, title: 0.25, content: 0.20, preconditions: 0.10, expectedEffect: 0.10,
+    when: 0.35, title: 0.25, content: 0.20, retrieval: 0.15, preconditions: 0.10, expectedEffect: 0.10,
   })
   const onlyUnless = makeItem({ itemId: 'a', title: 'other', when: 'other', unless: ['k8s'] })
   assert.equal(searchItems([onlyUnless], 'k8s', { workspaceId: 'ws-1', nowMs: NOW }).total, 0)
@@ -149,5 +149,18 @@ test('workspace 隔离与缺失 workspaceId 拒绝检索', () => {
   assert.deepEqual(searchItems(items, 'foo', { workspaceId: 'ws-1', nowMs: NOW }).results.map(r => r.item.itemId), ['a'])
   for (const workspaceId of [undefined, null, '', '   ', ' ws-1']) {
     assert.throws(() => searchItems(items, 'foo', { workspaceId }), /workspaceId/)
+  }
+})
+
+test('中英文双向检索只命中索引，旧记录仍能用正文检索', () => {
+  const opts = { workspaceId: 'ws-1', nowMs: NOW }
+  const retrieval = { zh: ['考勤统计'], en: ['attendance statistics'] }
+  for (const [title, query] of [['考勤统计', 'attendance'], ['attendance statistics', '考勤']]) {
+    const legacy = makeItem({ title })
+    assert.equal(searchItems([legacy], query, opts).total, 0)
+    assert.equal(searchItems([legacy], title, opts).total, 1)
+    const [hit] = searchItems([{ ...legacy, retrieval }], query, opts).results
+    assert.deepEqual(hit.matchedFields, ['retrieval'])
+    assert.equal(searchItems([{ ...legacy, retrieval, trustLevel: 'observe' }], query, opts).total, 0)
   }
 })

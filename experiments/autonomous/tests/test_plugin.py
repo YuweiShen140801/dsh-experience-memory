@@ -1,4 +1,4 @@
-"""Run packaged PEM v0.7 in fresh real DSH 0.4.0-rc.1 processes without Python memory orchestration."""
+"""Run packaged PEM v0.8 in fresh real DSH 0.4.0-rc.1 processes without Python memory orchestration."""
 import json
 from pathlib import Path
 import subprocess
@@ -7,16 +7,17 @@ import time
 import unittest
 
 from experiments.autonomous import runtime
+from experiments.autonomous.benchmark import EXTRACT_MARKER
 from experiments.autonomous.tests.mock_server import MockOpenAIServer
 
 
 class Plugin(unittest.TestCase):
-    def test_native_v07(self):
+    def test_native_v091(self):
         runtime.verify_runtime()
         root = runtime.BASE / "runs"
         root.mkdir(exist_ok=True)
-        lab = Path(tempfile.mkdtemp(dir=root, prefix="plugin-v07-"))
-        print("plugin v0.7 test", lab, flush=True)
+        lab = Path(tempfile.mkdtemp(dir=root, prefix="plugin-v091-"))
+        print("plugin v0.9.1 test", lab, flush=True)
         home, work = lab / "home", lab / "work"
         home.mkdir()
         work.mkdir()
@@ -36,12 +37,15 @@ class Plugin(unittest.TestCase):
             + f"    - id: pem-test-workspace\n      name: '{fixture}'\n"
         )
 
-        def dsh(*args, query=None):
+        def dsh(*args, query=None, fail=False):
             result = subprocess.run(
                 [runtime.DSH_BIN, *args], cwd=work, env=env,
                 capture_output=True, text=True, input=query, timeout=60,
             )
-            self.assertEqual(result.returncode, 0, result.stderr[-1200:] + result.stdout[-350:])
+            if fail:
+                self.assertIn("synthetic stage failure", result.stdout + result.stderr)
+            else:
+                self.assertEqual(result.returncode, 0, result.stderr[-1200:] + result.stdout[-350:])
             return result
 
         dsh("plugin", "--profile", "headless", "add", "--offline", "--store-dir",
@@ -51,31 +55,44 @@ class Plugin(unittest.TestCase):
             path = home / "storages/pem.json"
             return list(json.loads(path.read_text())["tables"]["items"].values()) if path.exists() else []
 
+        before_failure = []
         def scenario(step, body):
             sys_text = str(body["messages"][0].get("content", ""))
             last_raw = body["messages"][-1]["content"]
             last_text = last_raw if isinstance(last_raw, str) else last_raw[0]["text"]
 
-            # 1. Lightweight semantic reranker (auto mode)
+            # 1. Lightweight semantic reranker (auto mode, multi-select)
             if "经验适用性筛选器" in sys_text:
                 payload = json.loads(last_text)
                 q = payload["query"]
                 if "发票" in q:
-                    return dict(kind="text", text=json.dumps({"selected": None}))
-                return dict(kind="text", text=json.dumps({"selected": payload["candidates"][0]["id"]}))
+                    return dict(kind="text", text=json.dumps({"selected": []}))
+                if "双方法召回" in q:
+                    return dict(kind="text", text=json.dumps({"selected": [c["id"] for c in payload["candidates"]]}))
+                return dict(kind="text", text=json.dumps({"selected": [payload["candidates"][0]["id"]]}))
+
+            # 1.5 Macro workflow extraction
+            if "项目级/领域级工作流经验" in sys_text:
+                return dict(kind="text", text=json.dumps({"decisions": [], "more": False}))
 
             # 2. Layered extraction with Top-3 existing context (skip / add / merge / supersede)
-            if "同时会提供当前工作区最多 3 条最相似的已有经验" in sys_text:
+            if EXTRACT_MARKER in sys_text:
                 payload = json.loads(last_text)
                 task = payload["task"]
                 tool_ids = [e["id"] for e in payload["evidence"] if "tool" in e]
                 existing = payload.get("existing", [])
+                if "双方法验证" in task:
+                    decisions = [dict(action="add", kind="method", title=title, refs=[tool_ids[-1]],
+                                      when=title, steps=[title], checks=["检查读取结果"], basis="重试成功")
+                                 for title in ["核对文件位置", "读取最新批次明细"]]
+                    return dict(kind="text", text=json.dumps(dict(decisions=decisions, more=False)))
                 if "核对库存北仓" in task:
                     return dict(kind="text", text=json.dumps({
                         "action": "add", "kind": "method", "title": "核对库存顺序",
                         "refs": tool_ids, "when": "核对仓库库存记录时", "unless": ["本地规则另有说明"],
                         "steps": ["先查目录索引再逐批核对明细"], "checks": ["独立复核有效总数"],
                         "basis": "重试读取索引后成功获取规则",
+                        "retrieval": {"zh": ["核对库存"], "en": ["inventory reconciliation"]},
                     }, ensure_ascii=False))
                 if "南仓补充例外" in task and existing:
                     return dict(kind="text", text=json.dumps({
@@ -107,7 +124,16 @@ class Plugin(unittest.TestCase):
             # 3. Main agent execution
             full_text = str(body["messages"])
             calls = sum(m["role"] == "tool" for m in body["messages"])
-            if "核对库存北仓" in full_text or "南仓补充例外" in full_text or "改用新库存规范" in full_text:
+            if "双方法验证隐私隔离" in full_text:
+                if calls < 3:
+                    fname = ["private.txt", "missing.txt", "index.txt"][calls]
+                    return dict(kind="tool_calls", calls=[dict(
+                        name="read", id=f"call_{calls+1}", arguments={"file_path": fname})])
+                return dict(kind="text", text="done")
+            if "双方法验证后失败" in full_text and calls >= 2:
+                before_failure.append(len(stored()))
+                return dict(kind="invalid_request")
+            if "双方法验证" in full_text or "核对库存北仓" in full_text or "南仓补充例外" in full_text or "改用新库存规范" in full_text:
                 if calls < 2:
                     fname = "missing.txt" if calls == 0 else "index.txt"
                     return dict(kind="tool_calls", calls=[dict(
@@ -123,21 +149,21 @@ class Plugin(unittest.TestCase):
 
         report = {}
 
-        def run(query):
+        def run(query, fail=False):
             started = time.monotonic()
             server.set_scenario(scenario)
             r = dsh("headless", "--patch", str(runtime.CONFIG / "provider.patch.yml"), "--patch",
                     str(patch), "--json", "--permission-mode", "read-only", "--approval-policy",
-                    "never", "-", query=query)
+                    "never", "-", query=query, fail=fail)
             (lab / (query + ".log")).write_text(r.stderr)
             self.assertTrue(server.requests, r.stderr[-600:])
             main_reqs = [
                 str(b["messages"]) for b in server.requests
                 if "经验适用性筛选器" not in str(b["messages"][0].get("content", ""))
-                and "同时会提供当前工作区最多 3 条最相似的已有经验" not in str(b["messages"][0].get("content", ""))
+                and EXTRACT_MARKER not in str(b["messages"][0].get("content", ""))
             ]
             rerank_count = sum("经验适用性筛选器" in str(b["messages"][0].get("content", "")) for b in server.requests)
-            extract_count = sum("同时会提供当前工作区最多 3 条最相似的已有经验" in str(b["messages"][0].get("content", "")) for b in server.requests)
+            extract_count = sum(EXTRACT_MARKER in str(b["messages"][0].get("content", "")) for b in server.requests)
             report[query] = dict(
                 total_requests=len(server.requests), main_requests=len(main_reqs),
                 rerank_calls=rerank_count, extract_calls=extract_count,
@@ -155,7 +181,7 @@ class Plugin(unittest.TestCase):
         orig_id = items[0]["itemId"]
         self.assertEqual(items[0]["trustLevel"], "active")
         self.assertEqual(items[0]["origin"], "tool_method")
-        self.assertEqual(items[0]["policy"], "v0.7")
+        self.assertEqual(items[0]["policy"], "v0.9.1")
 
         # 2. Pre-task recall with auto rerank -> compact hint delivered & hit counted
         main2, rr2, ex2 = run("核对库存南仓")
@@ -164,6 +190,11 @@ class Plugin(unittest.TestCase):
         self.assertIn("PEM参考｜来源:工具验证方法", main2[0])
         self.assertIn("先查目录索引再逐批核对明细", main2[0])
         self.assertEqual(stored()[0]["stats"]["hits"], 1)
+
+        self.assertEqual(stored()[0]["retrieval"]["en"], ["inventory reconciliation"])
+        main_en, rr_en, ex_en = run("inventory reconciliation")
+        self.assertEqual((rr_en, ex_en), (1, 0))
+        self.assertIn("先查目录索引再逐批核对明细", main_en[0])
 
         # 3. Auto rerank returns null -> zero false injection on invoice task
         main3, rr3, _ = run("核对发票记录")
@@ -210,3 +241,96 @@ class Plugin(unittest.TestCase):
         main_other, rr_other, _ = run("核对库存西仓")
         self.assertEqual(rr_other, 0)
         self.assertNotIn("PEM参考", main_other[0])
+
+        (work / "index.txt").write_text("最新批次明细")
+        _, _, count = run("双方法验证")
+        self.assertEqual(count, 1)
+        self.assertEqual({item["title"] for item in stored() if item["title"] in
+                          ("核对文件位置", "读取最新批次明细")}, {"核对文件位置", "读取最新批次明细"})
+        phases = ["extract" if EXTRACT_MARKER in str(b["messages"][0]) else "main"
+                  for b in server.requests]
+        self.assertLess(phases.index("extract"), len(phases) - 1)
+
+        # Multi-item uncapped recall in pre_task within context budget.
+        main_multi, rr_multi, _ = run("双方法召回 核对文件位置 读取最新批次明细")
+        self.assertEqual(rr_multi, 1)
+        self.assertIn("核对文件位置", main_multi[0])
+        self.assertIn("读取最新批次明细", main_multi[0])
+
+        # An error on the following main request must not erase the completed stage.
+        work = lab / "failure"
+        work.mkdir()
+        env["PEM_TEST_WORK"] = str(work)
+        (work / "index.txt").write_text("最新批次明细")
+        prior = {item["itemId"] for item in stored()}
+        _, _, count = run("双方法验证后失败", fail=True)
+        new = [item for item in stored() if item["itemId"] not in prior]
+        self.assertEqual(count, 1)
+        self.assertEqual(len(new), 2)
+        self.assertEqual({i["title"] for i in new}, {"核对文件位置", "读取最新批次明细"})
+        self.assertEqual(before_failure, [len(prior) + 2])
+        report["双方法验证后失败"].update(saved_before_error=before_failure[0]-len(prior),
+                                         retained_after_exit=len(new), expected_http_status=400)
+        (lab / "summary.json").write_text(json.dumps(report, ensure_ascii=False, indent=2))
+
+        work = lab / "privacy"
+        work.mkdir()
+        env["PEM_TEST_WORK"] = str(work)
+        (work / "index.txt").write_text("最新批次明细")
+        (work / "private.txt").write_text("private-marker user@example.org")
+        prior = {item["itemId"] for item in stored()}
+        main, _, count = run("双方法验证隐私隔离")
+        self.assertTrue(any("private-marker" in req for req in main))
+        self.assertEqual(count, 1)
+        extract = next(b for b in server.requests if EXTRACT_MARKER in str(b["messages"][0]))
+        self.assertNotIn("private-marker", str(extract))
+        self.assertNotIn("private.txt", str(extract))
+        self.assertNotIn("user@example.org", str(extract))
+        new = [item for item in stored() if item["itemId"] not in prior]
+        self.assertEqual(len(new), 2)
+        self.assertTrue(all(item["evidenceCalls"] == ["call_3"] for item in new))
+        report["双方法验证隐私隔离"].update(isolated_results=1, retained_after_exit=len(new))
+        (lab / "summary.json").write_text(json.dumps(report, ensure_ascii=False, indent=2))
+
+        # Verify persistent diagnostics JSONL was written inside isolated DSH_HOME and redacted PII.
+        diag_path = home / "logs" / "pem-diagnostics.jsonl"
+        self.assertTrue(diag_path.exists(), "missing pem-diagnostics.jsonl")
+        diag_raw = diag_path.read_text()
+        self.assertNotIn("private-marker", diag_raw)
+        self.assertNotIn("user@example.org", diag_raw)
+        diag_rows = [json.loads(line) for line in diag_raw.splitlines() if line.strip()]
+        diag_events = {row["event"] for row in diag_rows}
+        for ev in ("startup", "extract_trigger", "llm_call", "extract_decision", "persist", "recall", "isolate"):
+            self.assertIn(ev, diag_events)
+
+        # Regression: existing 0-byte pem.json must surface storage_malformed in startup diagnostics.
+        bad_home = lab / "bad-home"
+        (bad_home / "storages").mkdir(parents=True)
+        (bad_home / "storages" / "pem.json").write_bytes(b"")
+        bad_env = runtime.environment(bad_home, provider)
+        bad_env["PEM_TEST_WORK"] = str(work)
+        subprocess.run(
+            [runtime.DSH_BIN, "plugin", "--profile", "headless", "add", "--offline", "--store-dir",
+             str(bad_home / ".pnpm-store"), "file:" + str(plugin)],
+            cwd=work, env=bad_env, capture_output=True, text=True, check=True, timeout=60,
+        )
+        server.set_scenario(scenario)
+        res = subprocess.run(
+            [runtime.DSH_BIN, "headless", "--patch", str(runtime.CONFIG / "provider.patch.yml"),
+             "--patch", str(patch), "--json", "--permission-mode", "read-only",
+             "--approval-policy", "never", "-"],
+            cwd=work, env=bad_env, capture_output=True, text=True, input="你好", timeout=60,
+        )
+        self.assertEqual(res.returncode, 0, res.stderr[-600:])
+        bad_diag = bad_home / "logs" / "pem-diagnostics.jsonl"
+        self.assertTrue(bad_diag.exists())
+        bad_rows = [json.loads(line) for line in bad_diag.read_text().splitlines() if line.strip()]
+        self.assertTrue(any(
+            r.get("event") == "startup"
+            and r.get("storageReady") is False
+            and r.get("autonomyInstalled") is False
+            and r.get("errorClass") == "storage_malformed"
+            for r in bad_rows
+        ), bad_rows)
+        report["0字节损坏库启动诊断"] = dict(storage_malformed_logged=True, entries=len(bad_rows))
+        (lab / "summary.json").write_text(json.dumps(report, ensure_ascii=False, indent=2))
